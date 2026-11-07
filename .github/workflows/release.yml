@@ -118,47 +118,84 @@ jobs:
           path: ps5greenapple.elf
 
   windows-host:
-    name: Optional Windows host
+    name: Windows x64 host dump
     runs-on: windows-latest
     if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
+    defaults:
+      run:
+        shell: msys2 {0}
     steps:
       - uses: actions/checkout@v5
 
-      - name: Install MinGW
-        shell: pwsh
-        run: |
-          choco install mingw -y
+      # msys2 pattern (proven in the v1.1.0 runs) instead of choco mingw +
+      # bare `make`: windows runners have no make on PATH in Git Bash.
+      # win-x64 is the exact static binary our docs advertise
+      # (build/x64/ps5greenapple-dump.exe, KERNEL32+msvcrt imports only).
+      - name: Set up MinGW toolchain
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: false
+          install: mingw-w64-x86_64-gcc make file
 
-      - name: Build Windows host
-        shell: bash
+      - name: Build static x64 dump
         run: |
-          export HOST_CC=x86_64-w64-mingw32-gcc
-          make host
+          make win-x64 WIN_CC_X64=gcc
+          file build/x64/ps5greenapple-dump.exe
 
       - name: Upload Windows artifact
         uses: actions/upload-artifact@v4
         with:
           name: windows-host
-          path: build/host/ps5greenapple-dump.exe
+          path: build/x64/ps5greenapple-dump.exe
 
   release:
     name: Publish release
     if: startsWith(github.ref, 'refs/tags/')
-    needs: [linux-host, macos-sim, ps5-elf]
+    # download-artifact@v4 only snapshots artifacts that already exist when it
+    # runs, so the publish job MUST wait for every port job - starting earlier
+    # silently drops the slower builds (Windows) from the release. This bug
+    # shipped in the v1.1.0 run; windows-host was also missing from `needs`.
+    needs: [linux-host, macos-sim, ps5-elf, windows-host]
     runs-on: ubuntu-24.04
     steps:
+      - uses: actions/checkout@v5
+
+      - name: Select release notes body
+        run: |
+          if [ -f "docs/RELEASE_NOTES_${GITHUB_REF_NAME}.md" ]; then
+            cp "docs/RELEASE_NOTES_${GITHUB_REF_NAME}.md" release-body.md
+          else
+            printf 'PS5GreenApple %s\n\nSee README.md for build instructions.\n' "$GITHUB_REF_NAME" > release-body.md
+          fi
+
       - uses: actions/download-artifact@v4
         with:
           path: dist
 
-      - name: Prepare release bundle
+      - name: Prepare release assets
         run: |
-          mkdir -p final
-          find dist -type f -exec cp {} final/ \;
+          mkdir -p final shots
+          # Rename per port so the flat release asset list stays unambiguous
+          # (basename matching - artifact layout depth is not guaranteed), and
+          # collapse the 21 screenshots into one zip instead of loose PNGs.
+          while IFS= read -r f; do
+            base=$(basename "$f")
+            case "$base" in
+              ps5greenapple-dump)     cp "$f" final/ps5greenapple-dump-linux-x64 ;;
+              ps5greenapple-sim)      cp "$f" final/ps5greenapple-sim-macos-arm64 ;;
+              ps5greenapple-dump.exe) cp "$f" final/ps5greenapple-dump-win-x64.exe ;;
+              ps5greenapple.elf)      cp "$f" final/ps5greenapple.elf ;;
+              *.png)                  cp "$f" shots/ ;;
+            esac
+          done < <(find dist -type f)
+          zip -qj "final/ps5greenapple-screenshots-${GITHUB_REF_NAME}.zip" shots/*.png
+          (cd final && sha256sum $(ls) > SHA256SUMS.txt)
           ls -l final
 
       - name: Publish to GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           files: final/*
+          body_path: release-body.md
           generate_release_notes: true

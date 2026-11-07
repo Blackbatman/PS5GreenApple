@@ -85,3 +85,23 @@ verified changes, PUSH_GUIDE.md written (user pushes; no secrets in chat per
 AGENTS.md). feature_list.json: 19/19 passes=true with evidence. Remaining
 honest gap (documented, not hidden): Windows .exe runtime smoke on real
 Windows/wine - first item for the next agent session per AGENTS.md loop.
+
+[2026-11-08] release-reconcile | Pre-push fetch of origin revealed a parallel
+  session had published a v1.1.0 line (1c03b63 + 2eded88, tag v1.1.0, own
+  release) - a different implementation of the same brief, diverged from
+  ours at 625d4b3. Decision of record: v2.0.0 supersedes; remote main moves
+  to the v2.0.0 history via --force-with-lease; v1.1.0 tag + release stay
+  archived; no merge attempted (hybrid tree would be untested). Absorbed
+  from the v1.1.0 line: (a) release.yml publish job now waits on ALL four
+  build jobs - ours was missing windows-host from `needs`, and
+  download-artifact@v4 snapshots only artifacts that exist when it starts,
+  so the old workflow would have shipped v2.0.0 without the Windows asset;
+  (b) windows-host job switched to the msys2 pattern proven green in the
+  v1.1.0 runs (windows runners lack make in Git Bash), building our exact
+  `make win-x64` static binary; (c) release assets renamed per port
+  (ps5greenapple-dump-linux-x64 / sim-macos-arm64 / dump-win-x64.exe /
+  .elf), 21 screenshots collapsed into one zip, SHA256SUMS.txt generated on
+  the release, and the release body comes from
+  docs/RELEASE_NOTES_${tag}.md. PUSH_GUIDE rewritten for the diverged
+  remote. feature_list release-prep evidence updated. Tag will be re-pointed
+  at the new tip and bundle + homebrew package rebuilt before handoff.

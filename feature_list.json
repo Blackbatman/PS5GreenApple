@@ -202,7 +202,7 @@
         "docs/PUSH_GUIDE.md gives the exact user push commands (tag push triggers release.yml)"
       ],
       "passes": true,
-      "evidence": "PSA_VERSION=2.0.0 in code+package+notes; RELEASE_NOTES_v2.0.0.md from verified changes; PUSH_GUIDE.md with exact user commands (bundle + tag push); no secrets requested in chat"
+      "evidence": "PSA_VERSION=2.0.0 in code+package+notes; RELEASE_NOTES_v2.0.0.md from verified changes; PUSH_GUIDE.md rewritten for the diverged remote (v1.1.0 line found on origin, superseded via --force-with-lease, v1.1.0 tag preserved); release.yml publish waits on all 4 build jobs incl. windows-host (msys2, make win-x64); per-port asset names + screenshots zip + SHA256SUMS.txt + notes body from docs/RELEASE_NOTES_${tag}.md; no secrets requested in chat"
     }
   ]
 }

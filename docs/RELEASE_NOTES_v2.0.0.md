@@ -4,6 +4,17 @@ Tag: `v2.0.0` — push instructions in [docs/PUSH_GUIDE.md](PUSH_GUIDE.md).
 Every claim below was verified in-session; see `claude-progress.txt` and
 `feature_list.json` (all `passes: true` with evidence) for the receipts.
 
+## Note on v1.1.0
+
+A parallel implementation of the same brief was briefly published as
+`v1.1.0`. The two histories diverged at v1.0.1 and could not be merged
+safely, so **v2.0.0 supersedes it**: `main` now carries the v2.0.0 line,
+while the `v1.1.0` tag and its release remain archived untouched. Two
+lessons from that line are absorbed here: the release publish job waits for
+*every* port artifact before snapshotting (the v1.1.0 publish initially
+dropped the slower ports), and release assets are renamed per port so the
+flat asset list stays unambiguous.
+
 ## New
 
 - **NEXUS honest OS roster.** The hub now says on-screen
@@ -48,6 +59,21 @@ Every claim below was verified in-session; see `claude-progress.txt` and
   new sections landed — cap raised to 256; the persona-restore leg now
   routes splash → Boot Manager → Boot Camp so the shutdown fade again
   captures the macOS desktop.
+
+## Release assets (built and published automatically by CI)
+
+Pushing the tag runs `release.yml`; the publish job starts only after all
+four build jobs finish and attaches:
+
+- `ps5greenapple.elf` — PS5 payload
+- `ps5greenapple-dump-linux-x64` — Linux host renderer
+- `ps5greenapple-sim-macos-arm64` — macOS SDL2 sim
+- `ps5greenapple-dump-win-x64.exe` — Windows static renderer (`make win-x64`)
+- `ps5greenapple-screenshots-v2.0.0.zip` — the 21-shot pipeline output
+- `SHA256SUMS.txt` — checksums for everything above
+
+The Homebrew package zip is attached manually per
+[docs/PUSH_GUIDE.md](PUSH_GUIDE.md) §3.
 
 ## Payload
 
