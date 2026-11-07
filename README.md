@@ -238,9 +238,10 @@ to launch straight from the WebKit Autoloader without a PC on the network.
 │   ├── backend_sdl2.c   # PS5 + desktop SDL2 backend (DualSense, video out)
 │   └── backend_dump.c   # headless scripted-screenshot backend
 ├── assets/fonts/        # Liberation Sans/Mono (SIL OFL 1.1)
-├── scripts/             # screenshot driver script
+├── scripts/             # demo script + homebrew package generator
 ├── tile/                # WebKit Autoloader tile
-├── docs/                # INSTALL.md, ARCHITECTURE.md
+├── docs/                # INSTALL, ARCHITECTURE, OS_SUPPORT, push guide, release notes
+├── AGENTS.md            # AI-agent harness (feature_list.json + init.sh + progress log)
 └── .github/workflows/   # CI: host screenshots + PS5 ELF artifact
 ```
 

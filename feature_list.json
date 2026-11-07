@@ -190,8 +190,8 @@
         "SHA256SUMS verify inside the extracted tree",
         "tile/index.html filled, INSTALL.txt updated for v2.0.0"
       ],
-      "passes": false,
-      "evidence": ""
+      "passes": true,
+      "evidence": "scripts/make_homebrew_package.sh committed; v2.0.0 zip built (2.68MB, 17 files), extracted + sha256sum -c green; ELF d5361a11... deterministic x2"
     },
     {
       "id": "release-prep",
@@ -201,8 +201,8 @@
         "docs/RELEASE_NOTES_v2.0.0.md drafted from verified changes only",
         "docs/PUSH_GUIDE.md gives the exact user push commands (tag push triggers release.yml)"
       ],
-      "passes": false,
-      "evidence": ""
+      "passes": true,
+      "evidence": "PSA_VERSION=2.0.0 in code+package+notes; RELEASE_NOTES_v2.0.0.md from verified changes; PUSH_GUIDE.md with exact user commands (bundle + tag push); no secrets requested in chat"
     }
   ]
 }
