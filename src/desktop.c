@@ -133,6 +133,7 @@ const DockEntry g_dock[APP_COUNT + 1] = {
     { APP_TEXTEDIT, "TextEdit",  ICON_TEXTEDIT },
     { APP_BOOTCAMP, "Boot Camp", ICON_BOOTCAMP },
     { APP_NEXUS,    "NEXUS",     ICON_GEAR },
+    { APP_CREDITS,  "Credits",   ICON_ABOUT },
     { APP_SETTINGS, "Settings",  ICON_SETTINGS },
     { APP_ABOUT,    "About",     ICON_ABOUT },
     { APP_TRASH,    "Trash",     ICON_TRASH },
@@ -148,6 +149,7 @@ void desktop_open_app(int app)
     case APP_SETTINGS: app_settings_open(); break;
     case APP_BOOTCAMP: app_bootcamp_open(); break;
     case APP_NEXUS:    app_nexus_open(); break;
+    case APP_CREDITS:  app_credits_open(); break;
     case APP_TRASH:    app_finder_open(); break;
     }
 }
@@ -804,7 +806,12 @@ static void draw_dock(void)
         int ix = dx + DOCK_PAD + i * (DOCK_ICON + DOCK_PAD);
         int iy = dy + DOCK_PAD;
         int sel = (ui_sel_id() == id);
-        int running = (g_dock[i].app != APP_TRASH) && wm_find(g_dock[i].app + 1);
+        /* dock apps map app id -> window id by +1 (see wm.h); NEXUS and
+         * Credits have their own ids further down the enum */
+        int dock_wid = (g_dock[i].app == APP_NEXUS)   ? WIN_NEXUS
+                     : (g_dock[i].app == APP_CREDITS) ? WIN_CREDITS
+                     : g_dock[i].app + 1;
+        int running = (g_dock[i].app != APP_TRASH) && wm_find(dock_wid);
 
         /* hover raise */
         int oy = sel ? -10 : 0;

@@ -3,10 +3,10 @@
 #   wait <ms> | press <btn> | move <x> <y> | sel <id> | type <text> | shot <name> | exit
 #
 # Hotspot ids: 1-9 menubar, 60+win close, 100+i dock (100 Finder, 101 Terminal,
-# 102 TextEdit, 103 Boot Camp, 104 NEXUS, 105 Settings, 106 About, 107 Trash),
-# 200+ finder sidebar, 230+i finder rows, 300+ terminal (304 input),
+# 102 TextEdit, 103 Boot Camp, 104 NEXUS, 105 Credits, 106 Settings, 107 About,
+# 108 Trash), 200+ finder sidebar, 230+i finder rows, 300+ terminal (304 input),
 # 400+ textedit, 500+ about (500 System Report, 502 Telemetry),
-# 600+ settings, 700+ bootcamp, 800+ osk (903 = Enter).
+# 600+ settings, 700+ bootcamp, 800+ osk (903 = Enter), 9100+ bootmgr rows.
 
 # ---- 1. boot animation (logo fade + ktty-style verbose log) ----
 wait 900
@@ -103,7 +103,7 @@ press circle
 wait 200
 
 # ---- 12. About ----
-sel 106
+sel 107
 wait 150
 press cross
 wait 500
@@ -133,6 +133,38 @@ wait 150
 press cross
 wait 600
 shot 14b-nexus
+
+# ---- 14c. NEXUS Boot Manager catalog ----
+press r1
+wait 300
+shot 14c-nexus-bootmgr
+
+# ---- 14d. Boot Manager detail card ----
+press cross
+wait 300
+shot 14d-nexus-bootmgr-detail
+press circle
+wait 200
+press circle
+wait 200
+
+# ---- 14e. NEXUS quick credits page ----
+press r1
+wait 300
+shot 14e-nexus-credits
+press circle
+wait 200
+
+# ---- close NEXUS back to desktop ----
+press circle
+wait 200
+
+# ---- 14f. Credits app ----
+sel 105
+wait 150
+press cross
+wait 500
+shot 14f-credits
 press circle
 wait 200
 

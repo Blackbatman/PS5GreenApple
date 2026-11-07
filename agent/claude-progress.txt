@@ -1,0 +1,55 @@
+# claude-progress.txt - cold-start notes (one stranger to the next)
+
+Repo: https://github.com/Blackbatman/PS5GreenApple (public, GPL-3.0)
+Authoritative working copy: /tmp/my-project/ps5greenapple-golden (= origin/main).
+/home/z/my-project/ps5greenapple-golden is a symlink to it.
+
+## How to work here (harness method)
+1. Read agent/feature_list.json. Pick the first feature with "passes": false.
+2. Implement it fully. Run scripts/smoke-test.sh (or the relevant build).
+3. Only flip "passes" to true when the check actually ran and passed.
+4. Append what you did + evidence to the bottom of this file.
+5. Commit. Never leave the tree red.
+
+## Build matrix (how to verify each port)
+- PS5 ELF:   source /tmp/my-project/ps5-env.sh && make   (needs PS5_PAYLOAD_SDK)
+- Linux/mac: make host (headless PNG dump), make sim (SDL2 windowed)
+- Screens:   make shots  -> shots/*.png (18 expected)
+- Windows:   make windows MINGW_CC=x86_64-w64-mingw32-gcc-posix
+             (local toolchain extracted at /tmp/mingw-root, PATH it)
+             make windows-x86 for 32-bit (needs i686 packages)
+- Clean env: source /tmp/my-project/ps5-env.sh; SDL2 sim uses
+             /tmp/my-project/sdl2-host (PATH/LD_LIBRARY_PATH recipes in README).
+
+## Hard constraints (never break these)
+- All text via font_draw_string / font_draw; windows via wm.h lifecycle;
+  UI via gfx+ui helpers. No other text/image pipeline.
+- Userland only: no kernel calls, registers, inline asm, partition ops.
+- New apps mount through the apps.h global registry + desktop.c dock row.
+- fonts.S has three branches: Mach-O / PE (.rdata,"dr") / ELF (.rodata).
+  The ELF branch must stay byte-identical (PS5 payload hash stability).
+
+## Honest-status policy (NEXUS Boot Manager)
+The catalog states what is REAL per platform. macOS bare metal on PS5 =
+rodri0x/ps5-hackintosh chain (FW 13.42, needs a Mac, one boot per jailbreak).
+Windows on PS5 = impossible today (no drivers). Linux distros = ps5-linux
+image builder (Ubuntu/Arch/CachyOS/Fedora official; Mint/Nobara/Omarchy
+community rebuilds). This payload itself never boots anything: it is a
+userland SDL2 desktop. Desktop ports may spawn QEMU VMs (real, local).
+
+## Session log (newest last)
+- [2026-11-07 #1] Session start: v1.0.1 (625d4b3) already public. This
+  session: F1-F12 (credits, boot manager, VM launcher, Windows x86/x64,
+  CI port jobs, docs, harness, v1.1.0 release).
+
+- [2026-11-07 #2] F1-F7, F9-F11 verified + flipped. Evidence:
+  * CREDITS.md (all repos API-verified); Credits app on dock (14f shot);
+  * NEXUS pages 0/1/2 (14b-14e shots), Boot Manager = 11 honest entries;
+  * VM launcher stub-test: qemu args exact, macOS entry refuses cleanly;
+  * mingw x64+x86: every source compiles 0-warn, dump exe links PE32/PE32+;
+    fonts.S gained PE branch (.rdata,"dr" + i386 underscore SYM) - ELF branch
+    untouched; sysinfo.c Win32 (GlobalMemoryStatusEx); core.c <direct.h>;
+  * CI: windows-x64/x86 (msys2), linux-arm64, macos-15-intel + universal lipo;
+  * smoke-test.sh: 7 PASS / 0 FAIL / 1 SKIP (sim needs sdl2-config PATH).
+  * PS5 ELF v1.1.0 deterministic = 6deecff051dffc1ef7747309588512b6a12155441a126f7216968401317e1167
+  Open: F8 (watch CI on push), F12 (tag v1.1.0 + release assets).

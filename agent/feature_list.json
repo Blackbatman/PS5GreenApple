@@ -1,0 +1,19 @@
+{
+  "_method": "Harness for long-running agents (see docs/): one verified feature per pass; a feature is only flipped to true after its smoke test passes on this machine. Notes land in agent/claude-progress.txt.",
+  "project": "PS5GreenApple",
+  "target_release": "v1.1.0",
+  "features": [
+    { "id": "F1",  "name": "CREDITS.md listing every repo this project was inspired by / builds on (verified URLs + licenses)", "passes": true },
+    { "id": "F2",  "name": "In-app Credits screen mounted via apps.h dock registry (constraint: app clean-mount)", "passes": true },
+    { "id": "F3",  "name": "NEXUS Boot Manager page: OS catalog (macOS bare-metal chain, Windows 7/10/11, CachyOS, Nobara, Mint, Omarchy, Ubuntu, Fedora, Arch) with honest per-OS PS5 status", "passes": true },
+    { "id": "F4",  "name": "Desktop VM launcher: Boot Manager launches real QEMU VMs from ISOs on host ports (PS5 stays display-only)", "passes": true },
+    { "id": "F5",  "name": "Windows x64 portability: core.c direct.h, sysinfo.c Win32 branch (no sys/utsname.h), fonts.S PE .rdata branch", "passes": true },
+    { "id": "F6",  "name": "Makefile windows + windows-x86 targets (mingw-w64 cross builds)", "passes": true },
+    { "id": "F7",  "name": "Local mingw verification: all sources cross-compile, dump exe links to PE32+", "passes": true },
+    { "id": "F8",  "name": "CI: Windows x64 + x86 msys2 jobs, Linux arm64 job, macOS universal binary, release publishes per-port assets", "passes": false },
+    { "id": "F9",  "name": "Docs: PORTS.md (per-port build guides) + BOOT-MANAGER.md (hackintosh chain analysis, what works/what cannot)", "passes": true },
+    { "id": "F10", "name": "Harness smoke test script (scripts/smoke-test.sh) runs green: builds + screenshots + placeholder scan", "passes": true },
+    { "id": "F11", "name": "PS5 ELF rebuilt + deterministic re-check; screenshots regenerated (22/22)", "passes": true },
+    { "id": "F12", "name": "v1.1.0 pushed, tagged, GitHub release published with versioned core assets + CI per-port assets", "passes": false }
+  ]
+}

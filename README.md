@@ -49,7 +49,7 @@ a process and a framebuffer, and everything past that line is ours.
 | 🖥️ Display | ✅ | 1920×1080, hand-written software rasterizer. No GPU acceleration — by design (userland) |
 | 🎮 DualSense | ✅ | D-pad/stick focus cursor, touchpad pointer with tap-to-click, IME/OSK text input |
 | 🪟 Window manager | ✅ | macOS-chrome windows, dock with running indicators, menu bar with live clock, power dialog |
-| 📁 Apps | ✅ | Finder (real filesystem), Terminal (popen + builtins), TextEdit, About/System Report, Settings, Boot Camp, NEXUS |
+| 📁 Apps | ✅ | Finder (real filesystem), Terminal (popen + builtins), TextEdit, About/System Report, Settings, Boot Camp, NEXUS, Credits |
 | 💾 Persistence | ✅ | Settings + notes in `/data/PS5GreenApple/` |
 | 🔊 Audio | ❌ | Not attempted — a userland mixer would be its own project |
 | ⚙️ GPU acceleration | ❌ | The RDNA1 GPU sits untouched; we draw pixels on the CPU |
@@ -68,6 +68,29 @@ Their published hardware research (Oberon APU, Cyan Skillfish GPU, Salina
 GbE NIC, NXP IW620 wireless) is exactly what our **System Report** and
 **`fastfetch`** present — measured facts about the machine you are sitting
 in front of, shown by a payload that never touches any of it.
+
+The **NEXUS hub** (dock → NEXUS, `L1/R1` pages) now carries a **Boot
+Manager**: an honest chain-load catalog — macOS bare-metal route, Windows
+7/10/11, CachyOS, Ubuntu, Arch, Fedora, Nobara, Mint, Omarchy — color-coded
+by what is actually possible on a PS5 today (red = not bootable, green =
+runs via a documented chain, amber = community rebuild). On the desktop
+ports the same page **really launches QEMU VMs** from your ISOs. Full
+analysis: [`docs/BOOT-MANAGER.md`](docs/BOOT-MANAGER.md). Every repo we
+build on or learned from is credited in-app (dock → **Credits**) and in
+[`CREDITS.md`](CREDITS.md).
+
+## Ports
+
+| Port | Status |
+|---|---|
+| Jailbroken PS5 (FW 3.00–13.60) | ✅ `ps5greenapple.elf` — the shipped payload |
+| macOS arm64 | ✅ `make sim` (+ CI binary) |
+| macOS Intel | ✅ `make sim` (+ CI binary) |
+| macOS universal | ✅ CI `lipo` build |
+| Windows x64 / x86 | ✅ `make windows` / `make windows-x86` (+ SDL2.dll) |
+| Linux x86_64 / arm64 | ✅ `make sim` / `make host` (+ CI binaries) |
+
+Build guides per platform: [`docs/PORTS.md`](docs/PORTS.md).
 
 ## Features
 
@@ -125,6 +148,10 @@ in front of, shown by a payload that never touches any of it.
 | On-screen keyboard | Boot Camp | NEXUS |
 |--------------------|-----------|---------------|
 | ![osk](screenshots/07-terminal-osk.png) | ![bootcamp](screenshots/11-bootcamp.png) | ![nexus](screenshots/14b-nexus.png) |
+
+| NEXUS Boot Manager | Boot Manager detail | Credits |
+|--------------------|---------------------|----------|
+| ![bootmgr](screenshots/14c-nexus-bootmgr.png) | ![detail](screenshots/14d-nexus-bootmgr-detail.png) | ![credits](screenshots/14f-credits.png) |
 
 All screenshots are real output: `make shots` runs the app headless and
 captures them from the actual framebuffer (see `scripts/demo-script.txt`).
@@ -216,10 +243,10 @@ to launch straight from the WebKit Autoloader without a PC on the network.
 │   ├── backend_sdl2.c   # PS5 + desktop SDL2 backend (DualSense, video out)
 │   └── backend_dump.c   # headless scripted-screenshot backend
 ├── assets/fonts/        # Liberation Sans/Mono (SIL OFL 1.1)
-├── scripts/             # screenshot driver script
+├── scripts/             # screenshot driver + packaging + smoke tests
 ├── tile/                # WebKit Autoloader tile
-├── docs/                # INSTALL.md, ARCHITECTURE.md
-└── .github/workflows/   # CI: host screenshots + PS5 ELF artifact
+├── docs/                # INSTALL.md, ARCHITECTURE.md, PORTS.md, BOOT-MANAGER.md
+└── .github/workflows/   # CI: screenshots, PS5 ELF, Windows x64/x86, mac universal, arm64
 ```
 
 ## Local settings
@@ -239,6 +266,15 @@ does PS5GreenApple.
 > **Disclaimer**: this is a homebrew toy desktop, not an actual macOS port
 > and not affiliated with Apple or Sony. Use at your own risk on your own
 > console.
+
+## Credits
+
+PS5GreenApple exists because of the PS5 scene and open source: see
+**[CREDITS.md](CREDITS.md)** for the full annotated list (all URLs and
+licenses verified November 2026) — or just open the **Credits** app on the
+dock. Special thanks to **rodri0x/ps5-hackintosh**, whose bare-metal macOS
+work is the project this one was aiming at, and to flatz, john-tornblom,
+the ps5-linux team and the OpenOrbis generation before them.
 
 ## License
 
