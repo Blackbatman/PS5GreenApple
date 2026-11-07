@@ -170,7 +170,7 @@ jobs:
           make host
           make sim
           cp build/host/ps5greenapple-dump ps5greenapple-dump-arm64
-          cp build/sim/ps5greenapple-sim ps5greenapple-sim-arm64
+          cp build/sim/ps5greenapple-sim ps5greenapple-sim-linux-arm64
 
       - name: Upload Linux arm64 artifacts
         uses: actions/upload-artifact@v4
@@ -178,7 +178,7 @@ jobs:
           name: linux-arm64
           path: |
             ps5greenapple-dump-arm64
-            ps5greenapple-sim-arm64
+            ps5greenapple-sim-linux-arm64
 
   ps5-elf:
     name: PS5 payload ELF

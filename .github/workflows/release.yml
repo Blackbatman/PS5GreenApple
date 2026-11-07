@@ -46,7 +46,7 @@ jobs:
           make host
           make sim
           cp build/host/ps5greenapple-dump ps5greenapple-dump-arm64
-          cp build/sim/ps5greenapple-sim ps5greenapple-sim-arm64
+          cp build/sim/ps5greenapple-sim ps5greenapple-sim-linux-arm64
 
       - name: Upload Linux arm64 artifacts
         uses: actions/upload-artifact@v4
@@ -54,7 +54,7 @@ jobs:
           name: linux-arm64
           path: |
             ps5greenapple-dump-arm64
-            ps5greenapple-sim-arm64
+            ps5greenapple-sim-linux-arm64
 
   macos-sim:
     name: macOS arm64 sim
@@ -256,7 +256,11 @@ jobs:
   release:
     name: Publish release
     if: startsWith(github.ref, 'refs/tags/')
-    needs: [linux-host, macos-sim, ps5-elf]
+    # wait for EVERY port job: download-artifact@v4 snapshots only the
+    # artifacts that exist when it runs - starting earlier silently drops
+    # the slower ports (windows / arm64 / universal) from the release.
+    needs: [linux-host, macos-sim, macos-sim-intel, macos-universal,
+            windows-x64, windows-x86, linux-arm64, ps5-elf]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/download-artifact@v4

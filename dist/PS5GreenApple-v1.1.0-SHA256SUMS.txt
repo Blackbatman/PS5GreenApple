@@ -1,0 +1,2 @@
+6deecff051dffc1ef7747309588512b6a12155441a126f7216968401317e1167  ps5greenapple-v1.1.0.elf (asset name)
+1a8354367e01e06877cf2627310c1a44dee91d41654e9b0e33d1829c4d93c1ab  PS5GreenApple-v1.1.0-Homebrew-Package.zip

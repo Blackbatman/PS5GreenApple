@@ -53,3 +53,15 @@ userland SDL2 desktop. Desktop ports may spawn QEMU VMs (real, local).
   * smoke-test.sh: 7 PASS / 0 FAIL / 1 SKIP (sim needs sdl2-config PATH).
   * PS5 ELF v1.1.0 deterministic = 6deecff051dffc1ef7747309588512b6a12155441a126f7216968401317e1167
   Open: F8 (watch CI on push), F12 (tag v1.1.0 + release assets).
+
+- [2026-11-07 #3] F8 + F12 verified. Evidence:
+  * CI run 42407558599 (main): 8/8 jobs GREEN incl. windows-x64, windows-x86,
+    macos-15-intel, macos-universal, linux-arm64.
+  * Release run 42407690105 (tag v1.1.0): 9/9 GREEN, release published.
+  * LESSON (structural fix applied): download-artifact@v4 snapshots artifacts
+    when the publish job starts - publish needs now gates on ALL port jobs;
+    arm64 sim renamed ps5greenapple-sim-linux-arm64 to kill the collision.
+  * v1.1.0 release: 34 assets (22 shots, 3 versioned core, CI per-port +
+    manually attached windows zips/universal/arm64 from the same run).
+    https://github.com/Blackbatman/PS5GreenApple/releases/tag/v1.1.0
+  All features F1-F12 now passes:true. Harness cycle complete.
