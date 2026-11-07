@@ -32,7 +32,7 @@ typedef struct {
     char s[64];
 } Cmd;
 
-static Cmd S_cmds[128];
+static Cmd S_cmds[256];
 static int S_ncmd = 0, S_cur = 0;
 static uint64_t S_cmd_start = 0;
 static char S_outdir[256];
@@ -90,7 +90,7 @@ static void load_script(const char *path)
         exit(1);
     }
     char line[256];
-    while (fgets(line, sizeof(line), f) && S_ncmd < 128) {
+    while (fgets(line, sizeof(line), f) && S_ncmd < 256) {
         char *p = line;
         while (*p == ' ' || *p == '\t') p++;
         if (*p == '#' || *p == '\n' || *p == 0) continue;

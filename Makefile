@@ -107,9 +107,11 @@ clean:
 
 # ------------------------- desktop sim (macOS / Linux) -------------------------
 # Builds the real SDL2 windowed simulation (backend_sdl2.c) without any PS5
-# SDK. Needs SDL2 development files:
+# SDK. Needs SDL2 development files (see docs/INSTALL.md for the full table):
 #   macOS:  brew install sdl2     (sdl2-config ships with the formula)
-#   Debian: apt install libsdl2-dev
+#   Debian/Mint: apt install libsdl2-dev
+#   Fedora/Nobara: dnf install sdl2-compat-devel
+#   Arch/CachyOS/Omarchy: pacman -S sdl2-compat
 SIM_SRCS := $(filter-out $(SRC_DIR)/backend_dump.c,$(wildcard $(SRC_DIR)/*.c) $(SRC_DIR)/fonts.S)
 
 sim:

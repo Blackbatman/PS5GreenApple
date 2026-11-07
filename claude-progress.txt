@@ -65,3 +65,15 @@ Session log
   gaps (rising-edge merge), in-window INITIATE needs `sel 9001` first, and
   leftover TextEdit must close before splash shots. All four features flipped
   with visual evidence. Next: PS5 ELF build + docs.
+
+[2026-11-08] ps5-elf + docs | PS5 ELF rebuilt locally for the v2.0.0 tree:
+  ps5-payload-sdk 0.44 + Debian LLVM 18.1.8 (user-prefix extraction, no root)
+  + ps5-payload-dev/SDL via the official CMake path. 0 warnings,
+  deterministic (sha256 4928b505... twice), full Sce stub import set. Debug
+  journey worth recording: demo-script.txt silently truncated at the dump
+  backend's 128-command cap after the new NEXUS sections (141 commands) ->
+  cap raised to 256; persona restore now routes splash -> Boot Manager (918)
+  -> Boot Camp "Use macOS shell" (704) so 15-shutdown fades the macOS
+  desktop again. Docs: README credits table + OS_SUPPORT.md + INSTALL.md
+  distro/Windows sections; Makefile sim hints modernized. Flipped:
+  ps5-elf (re-verified), credits-docs. Next: homebrew package + release prep.

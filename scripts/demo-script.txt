@@ -171,18 +171,17 @@ press cross
 wait 700
 shot 14e-linux-persona
 
-# ---- restore the macOS persona via NEXUS for the shutdown section ----
-sel 104
-wait 150
+# ---- restore the macOS persona: splash Boot Manager -> Boot Camp -> macOS ----
+sel 918
+wait 100
 press cross
 wait 500
-sel 9001
+sel 704
 wait 100
-press left
-press left
-wait 200
 press cross
-wait 400
+wait 300
+press circle
+wait 200
 
 # ---- 15. power dialog + restart fade ----
 press options

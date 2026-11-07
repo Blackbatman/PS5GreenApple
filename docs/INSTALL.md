@@ -83,12 +83,54 @@ Useful extras:
 
 ```bash
 make host           # headless host build (no SDK required)
-make sim            # SDL2 windowed desktop sim for macOS/Linux (brew install sdl2)
-make shots          # regenerate all README screenshots from the demo script
+make sim            # SDL2 windowed desktop sim for macOS/Linux (see table below)
+make win-x64        # Windows x64 dump build (mingw-w64)
+make win-x86        # Windows x86 dump build (mingw-w64)
+make shots          # regenerate all README screenshots from the demo script (21)
 make clean
 ```
 
-#### 1.3.1 Verified toolchain
+#### 1.3.1 Host build dependencies per distro (verified 2026-11)
+
+SDL2 packaging changed in 2024-2025 on several families — `SDL2-devel` is
+gone on Fedora 42+ (replaced by `sdl2-compat-devel`), and Arch replaced the
+`sdl2` package with `sdl2-compat`. Use the exact names below:
+
+| Distro | Install command | Notes |
+|---|---|---|
+| Ubuntu 24.04 / Debian 12-13 | `sudo apt install -y build-essential git libsdl2-dev` | also Linux Mint 21/22 (same bases) |
+| Fedora 40+ / Nobara | `sudo dnf install -y gcc make git sdl2-compat-devel` | `SDL2-devel` no longer exists; Nobara ships no build tools by default |
+| Arch / CachyOS | `sudo pacman -S --needed base-devel git sdl2-compat` | pacman does not resolve the old `sdl2` name — name `sdl2-compat` explicitly |
+| Omarchy | `sudo pacman -S --needed sdl2-compat` | `base-devel` + `git` are preinstalled; `omarchy pkg add sdl2-compat` also works |
+| openSUSE Tumbleweed | `sudo zypper install gcc make git sdl2-compat-devel` | native `SDL2-devel` no longer packaged |
+
+clang instead of gcc: `clang lld` on every family (Debian: `sudo apt
+install clang lld`).
+
+#### 1.3.2 Windows builds (mingw-w64)
+
+The headless desktop builds as a static PE for both architectures
+(Terminal builtins work; the `cmd.exe` passthrough is compiled out via
+`NO_SHELL`):
+
+```bash
+# Debian/Ubuntu: sudo apt install gcc-mingw-w64-x86-64 gcc-mingw-w64-i686
+# macOS:         brew install mingw-w64
+make win-x64      # -> build/x64/ps5greenapple-dump.exe  (PE32+)
+make win-x86      # -> build/x86/ps5greenapple-dump.exe  (PE32)
+```
+
+Run from PowerShell/cmd (no MSYS needed):
+
+```powershell
+build\x64\ps5greenapple-dump.exe --script scripts/demo-script.txt --outdir shots
+```
+
+The Windows build renders the same 21-shot pipeline and writes real PNGs.
+The SDL2 *windowed* sim and the PS5 payload are separate targets (SDL2 sim
+stays macOS/Linux; the PS5 ELF uses the ps5-payload-sdk toolchain).
+
+#### 1.3.3 Verified toolchain
 
 The ELF shipped with this project was produced with the exact combination
 below; other LLVM versions may work but are untested:

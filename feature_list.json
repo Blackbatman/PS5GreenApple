@@ -32,7 +32,7 @@
         "ELF has the full Sce stub import set"
       ],
       "passes": true,
-      "evidence": "v1.0.1 CI ps5-elf job green; local determinism checks (a18f8c27... twice) in earlier sessions; re-verified for v2.0.0 below"
+      "evidence": "v2.0.0: local build with ps5-payload-sdk 0.44 + LLVM 18.1.8 + ps5-payload-dev/SDL; 0 warnings; deterministic (sha256 4928b505... twice); full SceVideoOut/ScePad/... stub import set"
     },
     {
       "id": "nexus-hub",
@@ -179,8 +179,8 @@
         "status matrix states what is real vs persona",
         "per-distro SDL2 install table reflects 2024-2025 sdl2-compat changes"
       ],
-      "passes": false,
-      "evidence": ""
+      "passes": true,
+      "evidence": "README Credits table (10 rows, all URLs fetched/verified by research agent this release) + docs/OS_SUPPORT.md honest matrix + INSTALL.md distro table (sdl2-compat era, agent-verified) + Windows mingw docs"
     },
     {
       "id": "homebrew-package",
