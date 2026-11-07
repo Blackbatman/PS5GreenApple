@@ -14,6 +14,15 @@ typedef struct SysInfo {
     char loader[64];
     char display[32];
     char renderer[48];
+    /* Oberon platform identification - documented hardware facts (the
+     * ps5-hackintosh bare-metal project measured and published them).
+     * Pure strings: this payload never opens any device. */
+    char soc[48];          /* AMD Oberon APU                  */
+    char gpu[80];          /* RDNA1 "Cyan Skillfish"          */
+    char mem_bw[32];       /* GDDR6 bus bandwidth             */
+    char nic[64];          /* Sony Salina GbE                 */
+    char wireless[64];     /* NXP IW620 combo                 */
+    char usb[72];          /* xHCI controllers                */
     long disk_total_mb, disk_free_mb;
     int  fw_detected;      /* 1 = read from real sysctl/proc */
     int  mem_detected;

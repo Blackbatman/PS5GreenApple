@@ -19,6 +19,18 @@ jailbroken PS5, from toolchain setup to the final `nc` command.
 - *(Build only)* Linux/macOS with the ps5-payload-sdk, or just download the
   prebuilt ELF from GitHub Actions artifacts.
 
+Rough time budget, from our own runs (download speed and console
+firmware will move these around):
+
+| Step | Time |
+|---|---|
+| Downloading the release package | seconds |
+| `sha256sum -c` verification | seconds |
+| Route A — `nc` send to port 9021 | seconds; boot logo a few seconds later |
+| Route B — FTP copy to `/data/homebrew/` | under a minute |
+| Route C — USB tile, no PC at launch time | one copy, then seconds per launch |
+| Building the ELF from source (first time) | toolchain + SDL2 build: plan a coffee; the ELF itself is seconds |
+
 ---
 
 ## 1. Build the ELF yourself
@@ -140,7 +152,7 @@ If the kernel exploit only exposes the rudimentary loader on **9020**, start
 [elfldr](https://github.com/ps5-payload-dev/elfldr) first:
 
 ```bash
-export PS5_HOST=<PS5-IP>
+export PS5_HOST=<PS5-IP>      # or put PS5_HOST=... in a .env file (cp .env.example .env)
 wget -q -O - https://github.com/ps5-payload-dev/elfldr/releases/latest/download/elfldr-ps5.elf \
     | nc -q0 $PS5_HOST 9020
 ```

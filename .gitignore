@@ -16,3 +16,6 @@ shots-stress/
 shots-themes/
 shots-demo/
 shots-theme/
+
+# local settings (see .env.example)
+.env

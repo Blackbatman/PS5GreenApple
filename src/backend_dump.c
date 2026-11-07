@@ -115,6 +115,8 @@ int video_init(int argc, char **argv)
     return 0;
 }
 
+static uint64_t S_shot_write_cost;   /* real ms spent writing the last PNG */
+
 static void exec_frame(void)
 {
     if (S_press_hold > 0 && --S_press_hold == 0)
@@ -147,6 +149,7 @@ static void exec_frame(void)
         }
         break;
     case CMD_SHOT: {
+        uint64_t w0 = real_ms();
         char path[512];
         path_join(path, sizeof(path), S_outdir, c->s);
         size_t pl = strlen(path);
@@ -162,6 +165,14 @@ static void exec_frame(void)
             rgba[i * 4 + 3] = 255;   /* framebuffer alpha is meaningless on video out */
         }
         stbi_write_png(path, PSA_W, PSA_H, 4, rgba, PSA_W * 4);
+        /* The virtual clock runs 20x real time, so a slow PNG write would
+         * fast-forward the timeline (a boot-phase shot would age the boot
+         * screen by seconds). Cancel the write cost so a screenshot never
+         * perturbs the animation timeline it is capturing. */
+        S_shot_write_cost = real_ms() - w0;
+        uint64_t sub = S_shot_write_cost * 20;
+        if (sub > g_vclock) sub = g_vclock;   /* uint64 underflow guard */
+        g_vclock -= sub;
         printf("dump: wrote %s\n", path);
         S_cur++; S_cmd_start = g_vclock;
         break;
@@ -189,11 +200,16 @@ static void exec_frame(void)
 
 void video_poll(void)
 {
-    /* virtual clock runs 20x real time so animations complete quickly */
+    /* Virtual clock runs 20x real time so animations complete quickly.
+     * The advance is CAPPED per frame: a slow frame (first wallpaper
+     * build, PNG write, glyph-cache warm-up) is a machine hiccup, not
+     * elapsed time - without the cap one heavy frame would fast-forward
+     * the timeline by whole seconds and desync scripted shots. */
     static uint64_t last_real = 0;
     uint64_t r = real_ms();
-    if (last_real) g_vclock += (r - last_real) * 20;
-    else g_vclock += 16 * 20;
+    uint64_t adv = last_real ? (r - last_real) * 20 : 320;
+    if (adv > 400) adv = 400;
+    g_vclock += adv;
     last_real = r;
 
     int prev = g_in.buttons;

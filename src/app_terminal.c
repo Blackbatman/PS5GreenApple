@@ -1,4 +1,4 @@
-/* app_terminal.c - real shell terminal (popen) */
+/* app_terminal.c - real shell terminal (popen) + local builtins */
 #include "apps.h"
 #include "wm.h"
 #include "gfx.h"
@@ -7,6 +7,7 @@
 #include "ui.h"
 #include "osk.h"
 #include "desktop.h"
+#include "sysinfo.h"
 #include "common.h"
 
 #define TERM_ROWS 28
@@ -45,9 +46,112 @@ static void term_push_line(const char *s)
 
 static void banner(void)
 {
-    term_push_line("PS5GreenApple shell - sh via popen()");
+    term_push_line("PS5GreenApple shell - builtins + sh via popen()");
     term_push_line("Type 'help' for commands. L1: close keyboard, R1: open keyboard.");
     term_push_line("");
+}
+
+/* ---------------- local builtins (work even with -DNO_SHELL) ---------------- */
+
+/* Small apple glyph drawn with the mono font, fastfetch-style. Hand-drawn
+ * for this project - no external art, everything is font_draw text. */
+static const char *const S_fetch_art[] = {
+    "          c.",
+    "       .dMMb",
+    "     .dMMMMMb",
+    "    dMMMMMMMMb",
+    "    MMMMMMMMMM:",
+    "    MMMMMMMMMMM",
+    "    'YMMMMMMP'",
+    "      `YMMY'",
+};
+#define FETCH_ART_ROWS (int)(sizeof(S_fetch_art) / sizeof(S_fetch_art[0]))
+
+static void term_fastfetch(void)
+{
+    static SysInfo si;
+    char up[32];
+    sysinfo_collect(&si);
+    sysinfo_uptime_str(up, sizeof(up));
+
+    /* info rows built at runtime (rows 0/1 are the user banner) */
+    char kv[12][TERM_COLS];
+    int n = 0;
+    psa_snprintf(kv[n++], TERM_COLS, "OS:       PS5GreenApple " PSA_VERSION " (Sonoma-style userland)");
+    psa_snprintf(kv[n++], TERM_COLS, "Host:     Sony PlayStation 5 - AMD Oberon APU");
+    psa_snprintf(kv[n++], TERM_COLS, "Kernel:   %s", si.kernel);
+    psa_snprintf(kv[n++], TERM_COLS, "Firmware: %s", si.fw);
+    psa_snprintf(kv[n++], TERM_COLS, "CPU:      AMD Zen 2 - 8 cores / 16 threads");
+    psa_snprintf(kv[n++], TERM_COLS, "GPU:      RDNA1 Cyan Skillfish (1002:13fc), not accessed");
+    psa_snprintf(kv[n++], TERM_COLS, "Memory:   16 GB GDDR6 unified @ 448 GB/s");
+    psa_snprintf(kv[n++], TERM_COLS, "Network:  Sony Salina GbE (104d:9104)");
+    psa_snprintf(kv[n++], TERM_COLS, "Wireless: NXP IW620 Wi-Fi / BT combo");
+    psa_snprintf(kv[n++], TERM_COLS, "Display:  %s", si.display);
+    psa_snprintf(kv[n++], TERM_COLS, "Shell:    builtins + sh via popen()");
+    psa_snprintf(kv[n++], TERM_COLS, "Uptime:   %s", up);
+
+    const int rows = n + 2;                    /* banner rows + info rows */
+    for (int i = 0; i < rows; i++) {
+        const char *art = (i < FETCH_ART_ROWS) ? S_fetch_art[i] : "";
+        const char *txt = "";
+        if (i == 0)      txt = "user@ps5greenapple";
+        else if (i == 1) txt = "---------------------------";
+        else if (i - 2 < n) txt = kv[i - 2];
+
+        char line[TERM_COLS];
+        for (int c = 0; c < 26; c++) line[c] = ' ';
+        line[26] = 0;
+        for (int c = 0; art[c] && c < 26; c++) line[c] = art[c];
+        {
+            size_t len = strlen(line);
+            psa_snprintf(line + len, sizeof(line) - len, "%s", txt);
+        }
+        term_push_line(line);
+    }
+    term_push_line("");
+}
+
+static void term_hackintosh_note(void)
+{
+    term_push_line("Want REAL macOS on the PS5 (bare-metal XNU via OpenCore)?");
+    term_push_line("See github.com/rodri0x/ps5-hackintosh - a true hackintosh");
+    term_push_line("chain for FW 13.42 fat consoles. Their published hardware");
+    term_push_line("research (Oberon, Salina, IW620) informed this System Report.");
+    term_push_line("PS5GreenApple is the userland sibling: same console, zero");
+    term_push_line("kernel access, ships as one ELF.");
+    term_push_line("");
+}
+
+/* returns 1 if the command was handled locally (no popen) */
+static int term_builtin(const char *cmd)
+{
+    while (*cmd == ' ') cmd++;
+    if (!strncmp(cmd, "help", 4) && (!cmd[4] || cmd[4] == ' ')) {
+        term_push_line("Builtins:");
+        term_push_line("  help          this text");
+        term_push_line("  fastfetch     system summary with apple art (alias: neofetch)");
+        term_push_line("  hackintosh    notes on real bare-metal macOS on PS5");
+        term_push_line("  uptime        session uptime");
+        term_push_line("  clear         clear the scrollback");
+        term_push_line("Everything else runs through sh via popen().");
+        term_push_line("");
+        return 1;
+    }
+    if (!strncmp(cmd, "fastfetch", 9) && (!cmd[9] || cmd[9] == ' ')) { term_fastfetch(); return 1; }
+    if (!strncmp(cmd, "neofetch", 8) && (!cmd[8] || cmd[8] == ' ')) { term_fastfetch(); return 1; }
+    if (!strncmp(cmd, "hackintosh", 10) && (!cmd[10] || cmd[10] == ' ')) { term_hackintosh_note(); return 1; }
+    if (!strncmp(cmd, "uptime", 6) && (!cmd[6] || cmd[6] == ' ')) {
+        char up[32];
+        term_push_line(sysinfo_uptime_str(up, sizeof(up)));
+        term_push_line("");
+        return 1;
+    }
+    if (!strncmp(cmd, "clear", 5) && (!cmd[5] || cmd[5] == ' ')) {
+        S_t.head = 0; S_t.count = 0;
+        banner();
+        return 1;
+    }
+    return 0;
 }
 
 void app_terminal_run(const char *cmd)
@@ -56,6 +160,8 @@ void app_terminal_run(const char *cmd)
     char prompt[300];
     psa_snprintf(prompt, sizeof(prompt), "PS5:/> %s", cmd);
     term_push_line(prompt);
+
+    if (term_builtin(cmd)) return;
 
 #ifdef NO_SHELL
     term_push_line("shell disabled (built with NO_SHELL)");
@@ -118,10 +224,12 @@ void term_draw(Win *w)
 
     /* quick commands */
     int qy = y + ch + 12;
-    term_quick(300, "help",    x,          qy, 110, 38);
-    term_quick(301, "ls",      x + 118,    qy, 110, 38);
-    term_quick(302, "id",      x + 236,    qy, 110, 38);
-    term_quick(303, "sysinfo", x + 354,    qy, 130, 38);
+    term_quick(300, "help",      x,          qy, 110, 38);
+    term_quick(301, "fastfetch", x + 118,    qy, 130, 38);
+    term_quick(305, "uptime",    x + 256,    qy, 110, 38);
+    term_quick(302, "ls",        x + 374,    qy, 110, 38);
+    term_quick(303, "sysinfo",   x + 492,    qy, 130, 38);
+    term_quick(306, "clear",     x + 630,    qy, 110, 38);
 
     /* input line */
     int iy = qy + 48;

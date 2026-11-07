@@ -20,7 +20,7 @@ void app_about_open(void)
     sysinfo_collect(&S_si);
     S_report = 0;
     if (!wm_find(WIN_ABOUT))
-        wm_open(WIN_ABOUT, "About This Mac", CHROME_MAC, 480, 150, 960, 660, about_draw);
+        wm_open(WIN_ABOUT, "About This Mac", CHROME_MAC, 400, 120, 1120, 840, about_draw);
     else
         wm_raise(wm_find(WIN_ABOUT));
 }
@@ -47,14 +47,22 @@ static void row(Win *w, int *yy, const char *k, const char *v)
     *yy += 40;
 }
 
+/* compact row for the (long) System Report page */
+static void rowc(Win *w, int *yy, const char *k, const char *v)
+{
+    font_draw(FONT_UI, k, w->x + 400, *yy, 17, g_theme.text_dim);
+    font_draw(FONT_UI, v, w->x + 560, *yy, 17, g_theme.text);
+    *yy += 34;
+}
+
 static void about_draw(Win *w)
 {
     if (!S_report) {
-        /* hero */
-        icons_draw_apple(w->x + 200, w->y + 160, 110.f, g_theme.text_bright);
-        font_draw(FONT_BOLD, "PS5GreenApple", w->x + 90, w->y + 250, 30, g_theme.text_bright);
-        font_draw(FONT_UI, "macOS Sonoma-style desktop for PS5", w->x + 66, w->y + 292, 17, g_theme.text_dim);
-        font_draw(FONT_UI, "Version " PSA_VERSION " (SDL2)", w->x + 98, w->y + 316, 17, g_theme.text_dim);
+        /* hero (window is 1120 wide: center block around x+560) */
+        icons_draw_apple(w->x + 280, w->y + 160, 110.f, g_theme.text_bright);
+        font_draw(FONT_BOLD, "PS5GreenApple", w->x + 170, w->y + 250, 30, g_theme.text_bright);
+        font_draw(FONT_UI, "macOS Sonoma-style desktop for PS5", w->x + 146, w->y + 292, 17, g_theme.text_dim);
+        font_draw(FONT_UI, "Version " PSA_VERSION " (SDL2)", w->x + 178, w->y + 316, 17, g_theme.text_dim);
 
         int yy = w->y + 390;
         row(w, &yy, "Chip", S_si.cpu);
@@ -72,14 +80,20 @@ static void about_draw(Win *w)
     } else {
         font_draw(FONT_BOLD, "System Report", w->x + 32, w->y + 66, 26, g_theme.text_bright);
         int yy = w->y + 120;
-        row(w, &yy, "Model", S_si.model);
-        row(w, &yy, "CPU", S_si.cpu);
-        row(w, &yy, "Total Cores", S_si.cpu_cores);
-        row(w, &yy, "Memory", S_si.mem_total);
-        row(w, &yy, "Kernel", S_si.kernel);
-        row(w, &yy, "OS Release", S_si.fw);
-        row(w, &yy, "Renderer", S_si.renderer);
-        row(w, &yy, "Display", S_si.display);
+        rowc(w, &yy, "Model", S_si.model);
+        rowc(w, &yy, "SoC", S_si.soc);
+        rowc(w, &yy, "CPU", S_si.cpu);
+        rowc(w, &yy, "Total Cores", S_si.cpu_cores);
+        rowc(w, &yy, "Memory", S_si.mem_total);
+        rowc(w, &yy, "Memory Bandwidth", S_si.mem_bw);
+        rowc(w, &yy, "GPU", S_si.gpu);
+        rowc(w, &yy, "Network", S_si.nic);
+        rowc(w, &yy, "Wireless", S_si.wireless);
+        rowc(w, &yy, "USB", S_si.usb);
+        rowc(w, &yy, "Kernel", S_si.kernel);
+        rowc(w, &yy, "OS Release", S_si.fw);
+        rowc(w, &yy, "Renderer", S_si.renderer);
+        rowc(w, &yy, "Display", S_si.display);
 
         char up[32];
         sysinfo_uptime_str(up, sizeof(up));

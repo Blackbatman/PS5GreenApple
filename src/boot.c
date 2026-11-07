@@ -10,6 +10,26 @@ static int S_active;
 /* timeline: fade-in 0-1200ms, hold, bar 1400-3000ms, fade-out 3000-3400ms */
 #define BOOT_TOTAL 3400
 
+/* ktty-style verbose boot log (a nod to the on-screen kernel consoles used
+ * during PS5 Linux/hackintosh bring-up). Every line is a TRUE statement
+ * about this userland payload and the console it runs on - no fake kernel
+ * output. Lines appear sequentially in the lower-left, mono font. */
+static const char *const S_bootlog[] = {
+    "[ 0.00] PS5GreenApple " PSA_VERSION " - userland desktop payload",
+    "[ 0.01] loader: ELF via payload port 9021 (etaHEN / elfldr)",
+    "[ 0.02] gfx: software rasterizer 1920x1080 ARGB8888",
+    "[ 0.03] fonts: Liberation Sans/Bold + mono embedded",
+    "[ 0.04] platform: AMD Oberon APU - 8C/16T Zen 2",
+    "[ 0.05] memory: 16 GB GDDR6 unified",
+    "[ 0.06] gpu: RDNA1 Cyan Skillfish (userland: not touched)",
+    "[ 0.07] wm: window manager online - 7 apps + NEXUS",
+};
+#define BOOTLOG_N     (int)(sizeof(S_bootlog) / sizeof(S_bootlog[0]))
+#define BOOTLOG_T0    500     /* ms: first line appears   */
+#define BOOTLOG_STEP  200     /* ms between lines         */
+#define BOOTLOG_X     60
+#define BOOTLOG_MAXW  700     /* keep clear of the logo    */
+
 void boot_reset(void) { S_t0 = now_ms(); S_active = 1; }
 int  boot_active(void) { return S_active; }
 void boot_skip(void)   { S_active = 0; }
@@ -37,6 +57,16 @@ int boot_frame(void)
         int bw = 320, bx = (PSA_W - bw) / 2, by = PSA_H / 2 + 120;
         gfx_round_rect(bx, by, bw, 6, 3, RGBA(255, 255, 255, (int)(40 * a)));
         gfx_round_rect(bx, by, (int)(bw * bp), 6, 3, mul_alpha(RGB(235, 235, 245), (int)(200 * a)));
+    }
+
+    /* ktty-style verbose log, lower-left (appears line by line) */
+    if (t >= BOOTLOG_T0) {
+        for (int i = 0; i < BOOTLOG_N; i++) {
+            if (t < BOOTLOG_T0 + (uint64_t)i * BOOTLOG_STEP) break;
+            int ly = PSA_H - 60 - (BOOTLOG_N - 1 - i) * 22;
+            font_draw(FONT_MONO, S_bootlog[i], BOOTLOG_X, ly, 14,
+                      mul_alpha(RGB(130, 235, 150), (int)(150 * a)));
+        }
     }
 
     if (t > 2400 && t < 3300) {

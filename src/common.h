@@ -13,7 +13,7 @@
 #include <string.h>
 #include <stdarg.h>
 
-#define PSA_VERSION      "1.0.0"
+#define PSA_VERSION      "1.0.1"
 #define PSA_APP_NAME     "PS5GreenApple"
 #define PSA_W            1920
 #define PSA_H            1080

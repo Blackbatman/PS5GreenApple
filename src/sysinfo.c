@@ -42,6 +42,14 @@ void sysinfo_collect(SysInfo *si)
     psa_strcpy(si->cpu_cores, sizeof(si->cpu_cores), "16");
     psa_strcpy(si->mem_total, sizeof(si->mem_total), "16 GB GDDR6 (shared)");
     si->mem_detected = 1;
+    /* Oberon platform identification (documented hardware facts; the
+     * payload itself never opens these devices - see README credits) */
+    psa_strcpy(si->soc, sizeof(si->soc), "AMD Oberon APU (Zen 2, RDNA1)");
+    psa_strcpy(si->gpu, sizeof(si->gpu), "AMD RDNA1 Cyan Skillfish (1002:13fc) - not accessed");
+    psa_strcpy(si->mem_bw, sizeof(si->mem_bw), "448 GB/s");
+    psa_strcpy(si->nic, sizeof(si->nic), "Sony Salina GbE (104d:9104)");
+    psa_strcpy(si->wireless, sizeof(si->wireless), "NXP IW620 Wi-Fi / BT combo");
+    psa_strcpy(si->usb, sizeof(si->usb), "AMD xHCI (1022:13ed) + Sony xHCI");
     psa_strcpy(si->loader, sizeof(si->loader), "etaHEN / elfldr");
     psa_strcpy(si->display, sizeof(si->display), "1920x1080 (SDL2 software)");
     psa_strcpy(si->renderer, sizeof(si->renderer), "PS5GreenApple rasterizer");
@@ -111,6 +119,12 @@ void sysinfo_collect(SysInfo *si)
     psa_strcpy(si->cpu_cores, sizeof(si->cpu_cores), "n/a");
     host_mem(si->mem_total, sizeof(si->mem_total));
     si->mem_detected = 1;
+    psa_strcpy(si->soc, sizeof(si->soc), "host development machine");
+    psa_strcpy(si->gpu, sizeof(si->gpu), "none - software rasterizer only");
+    psa_strcpy(si->mem_bw, sizeof(si->mem_bw), "n/a");
+    psa_strcpy(si->nic, sizeof(si->nic), "host network (see /proc/net/dev)");
+    psa_strcpy(si->wireless, sizeof(si->wireless), "n/a");
+    psa_strcpy(si->usb, sizeof(si->usb), "host USB");
     psa_strcpy(si->loader, sizeof(si->loader), "host dump backend");
     psa_strcpy(si->display, sizeof(si->display), "1920x1080 (PNG dump)");
     psa_strcpy(si->renderer, sizeof(si->renderer), "PS5GreenApple rasterizer");

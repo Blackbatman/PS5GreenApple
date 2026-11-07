@@ -27,19 +27,62 @@ Everything is rendered by a hand-written software rasterizer into a single
 with stb_truetype over Liberation fonts embedded directly in the binary, so
 the payload has zero external asset dependencies.
 
+## How it runs
+
+```
+              ┌──────────────────────────────────────────────────┐
+ PS5 (jailbroken)  exploit chain → payload loader (TCP :9021)      │
+              └───────────────────────┬──────────────────────────┘
+                                      ▼
+        ps5greenapple.elf  (ps5-payload-sdk + SDL2, userland only)
+                                      ▼
+        software rasterizer 1920×1080 ARGB8888 → macOS-style desktop
+```
+
+No kernel access, no registers, no partitions — the loader gives the ELF
+a process and a framebuffer, and everything past that line is ours.
+
+## Status
+
+| | Status | Notes |
+|---|---|---|
+| 🖥️ Display | ✅ | 1920×1080, hand-written software rasterizer. No GPU acceleration — by design (userland) |
+| 🎮 DualSense | ✅ | D-pad/stick focus cursor, touchpad pointer with tap-to-click, IME/OSK text input |
+| 🪟 Window manager | ✅ | macOS-chrome windows, dock with running indicators, menu bar with live clock, power dialog |
+| 📁 Apps | ✅ | Finder (real filesystem), Terminal (popen + builtins), TextEdit, About/System Report, Settings, Boot Camp, NEXUS |
+| 💾 Persistence | ✅ | Settings + notes in `/data/PS5GreenApple/` |
+| 🔊 Audio | ❌ | Not attempted — a userland mixer would be its own project |
+| ⚙️ GPU acceleration | ❌ | The RDNA1 GPU sits untouched; we draw pixels on the CPU |
+| 🧠 Real kernel | ❌ | This is a simulation. For the real thing, see below |
+
+## What about *real* macOS on the PS5?
+
+That exists too — but it is a different sport. [**rodri0x/ps5-hackintosh**](https://github.com/rodri0x/ps5-hackintosh)
+boots actual **macOS Monterey (XNU 21.6.0) bare metal** on a fat PS5 via
+Linux → crash-kexec → EDK2 UefiPayload → OpenCore, with measured kernel
+patches (APIC IER, TSC 1596.3 MHz, Zen 2 cache topology). This project is
+the *sibling* approach: same console, zero kernel access, ships as one ELF
+you can `nc` into port 9021.
+
+Their published hardware research (Oberon APU, Cyan Skillfish GPU, Salina
+GbE NIC, NXP IW620 wireless) is exactly what our **System Report** and
+**`fastfetch`** present — measured facts about the machine you are sitting
+in front of, shown by a payload that never touches any of it.
+
 ## Features
 
 | Area | Details |
 |------|---------|
-| **Boot** | Fading Apple-logo boot animation with progress bar (`X` skips) |
+| **Boot** | Fading Apple-logo boot animation with progress bar and a ktty-style verbose log — our own true init lines, in homage to bare-metal bring-up (`X` skips) |
 | **Desktop** | Sonoma dark theme, 3 procedural aurora wallpapers, translucent menu bar with live clock, glass dock with running-app indicators and tooltips |
 | **Navigation** | D-pad focus cursor with animated selection ring (PS5-style), full DualSense mapping, on-screen keyboard |
 | **Finder** | Real filesystem browser — browse `/data`, `/mnt/usb0`, `/`, open folders, launch `.txt` files in TextEdit |
-| **Terminal** | Real shell via `popen()` — run `ls`, `id`, `uname -a`, anything; quick-command buttons; command input via OSK |
+| **Terminal** | Real shell via `popen()` **plus offline builtins**: `fastfetch` (system summary with ASCII apple), `help`, `uptime`, `clear`, `hackintosh` — builtins work even in `NO_SHELL` builds |
 | **TextEdit** | OSK-driven text editor, saves to `/data/PS5GreenApple/notes.txt` |
-| **About** | "About This Mac" page + full System Report (CPU, kernel, firmware, loader, storage) read from live `sysctl` |
+| **About** | "About This Mac" page + full System Report (SoC, CPU, memory, bandwidth, GPU, NIC, wireless, USB, kernel, firmware, loader) — live `sysctl` facts + documented Oberon platform data |
 | **Cluster Telemetry** | Live dashboard in About This Mac: rolling unified-VRAM pool and an 8-core thread-load matrix rendered from a sandbox-local mock buffer |
 | **Settings** | Wallpaper, accent color, clock format, FPS overlay — persisted to `/data/PS5GreenApple/settings.ini` |
+| **NEXUS** | OS selection hub: macOS / Windows / Linux environments with animated icons, instant desktop re-theme |
 | **Boot Camp** | Detects Linux `bzImage`/initramfs payloads and NTFS/exFAT Windows volumes; opens preview shells with **Windows** and **Linux** window chrome; the whole desktop background instantly re-styles to the selected OS theme — macOS **Aqua Slate**, Windows **Fluent Core**, Linux **Wayland Matrix** — in a single frame. Foreign shells are fully interactive: the Windows taskbar runs an expanded two-column cascading **Start menu** (pinned app dispatch with shortcut hints, a Recent Workspaces panel whose entries open read-only workspace snapshots in TextEdit, and sandboxed shutdown) with pointer-hover highlights on every shell control, Linux boots through an animated **CachyOS splash** into a **Nobara GNOME** desktop with its own app drawer, and DualSense-touchpad / host-mouse clicks route by coordinates |
 
 ### DualSense controls
@@ -54,15 +97,34 @@ the payload has zero external asset dependencies.
 | OPTIONS | Power dialog (restart) |
 | PS button | (Reserved) |
 
+## Hardware reference (shown in System Report / fastfetch)
+
+| Part | Value | Source |
+|---|---|---|
+| SoC | AMD **Oberon** APU — Zen 2, 8 cores / 16 threads | public documentation + ps5-hackintosh measurements |
+| Memory | 16 GB GDDR6 unified, 448 GB/s | public documentation |
+| GPU | RDNA1 **Cyan Skillfish** (PCI `1002:13fc`) | ps5-hackintosh research |
+| Ethernet | Sony **Salina** GbE (PCI `104d:9104`) | ps5-hackintosh research |
+| Wireless | NXP **IW620** Wi-Fi/BT combo | ps5-hackintosh research |
+| USB | AMD xHCI (`1022:13ed`) + Sony xHCI | ps5-hackintosh research |
+
+## Known limitations
+
+- **Software rendering only.** Every pixel is rasterized on the CPU. There is no GPU path and none is planned — staying inside the loader sandbox is the point of the project.
+- **No audio.** The payload never opens an audio device.
+- **`popen()` availability**: builds made with `-DNO_SHELL` fall back to builtins only (`fastfetch` still works).
+- **Settings scope**: what persists is what Settings/TextEdit write under `/data/PS5GreenApple/`. Nothing else is saved.
+- **It is a simulation**: the telemetry dashboard's numbers are sandbox-local mock data, labeled as such in the UI.
+
 ## Screenshots
 
-| Boot | Finder | Terminal |
+| Boot + verbose log | Finder | fastfetch |
 |------|--------|----------|
-| ![boot](screenshots/01-boot-logo.png) | ![finder](screenshots/04-finder.png) | ![terminal](screenshots/08-terminal-output.png) |
+| ![boot](screenshots/01b-boot-verbose.png) | ![finder](screenshots/04-finder.png) | ![fastfetch](screenshots/08b-terminal-fastfetch.png) |
 
-| On-screen keyboard | Boot Camp | System Report |
+| On-screen keyboard | Boot Camp | NEXUS |
 |--------------------|-----------|---------------|
-| ![osk](screenshots/07-terminal-osk.png) | ![bootcamp](screenshots/11-bootcamp.png) | ![report](screenshots/13-system-report.png) |
+| ![osk](screenshots/07-terminal-osk.png) | ![bootcamp](screenshots/11-bootcamp.png) | ![nexus](screenshots/14b-nexus.png) |
 
 All screenshots are real output: `make shots` runs the app headless and
 captures them from the actual framebuffer (see `scripts/demo-script.txt`).
@@ -159,6 +221,12 @@ to launch straight from the WebKit Autoloader without a PC on the network.
 ├── docs/                # INSTALL.md, ARCHITECTURE.md
 └── .github/workflows/   # CI: host screenshots + PS5 ELF artifact
 ```
+
+## Local settings
+
+`cp .env.example .env` — the same `.env` convention ps5-hackintosh uses.
+`make deploy` reads `PS5_HOST` / `PS5_PORT` from it, and the send scripts
+inside the homebrew package fall back to it when no IP is passed.
 
 ## Firmware support
 

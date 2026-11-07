@@ -2,14 +2,18 @@
 # Virtual time advances 20x real time. Commands:
 #   wait <ms> | press <btn> | move <x> <y> | sel <id> | type <text> | shot <name> | exit
 #
-# Hotspot ids: 1-9 menubar, 60+win close, 100+i dock, 200+ finder sidebar,
-# 230+i finder rows, 300+ terminal, 400+ textedit, 500+ about,
+# Hotspot ids: 1-9 menubar, 60+win close, 100+i dock (100 Finder, 101 Terminal,
+# 102 TextEdit, 103 Boot Camp, 104 NEXUS, 105 Settings, 106 About, 107 Trash),
+# 200+ finder sidebar, 230+i finder rows, 300+ terminal (304 input),
+# 400+ textedit, 500+ about (500 System Report, 502 Telemetry),
 # 600+ settings, 700+ bootcamp, 800+ osk (903 = Enter).
 
-# ---- 1. boot animation ----
+# ---- 1. boot animation (logo fade + ktty-style verbose log) ----
 wait 900
 shot 01-boot-logo
-wait 2700
+wait 1900
+shot 01b-boot-verbose
+wait 1200
 
 # ---- 2. clean desktop ----
 move 654 1000
@@ -56,6 +60,19 @@ press cross
 wait 700
 shot 08-terminal-output
 
+# ---- 8b. fastfetch (builtin) ----
+sel 304
+wait 200
+press cross
+wait 300
+type fastfetch
+wait 200
+sel 903
+wait 150
+press cross
+wait 800
+shot 08b-terminal-fastfetch
+
 # ---- 9. TextEdit ----
 press circle
 wait 200
@@ -86,7 +103,7 @@ press circle
 wait 200
 
 # ---- 12. About ----
-sel 105
+sel 106
 wait 150
 press cross
 wait 500
@@ -102,11 +119,22 @@ press circle
 wait 200
 
 # ---- 14. Settings ----
-sel 104
+sel 105
 wait 150
 press cross
 wait 500
 shot 14-settings
+press circle
+wait 200
+
+# ---- 14b. NEXUS OS hub ----
+sel 104
+wait 150
+press cross
+wait 600
+shot 14b-nexus
+press circle
+wait 200
 
 # ---- 15. power dialog + restart fade ----
 press options

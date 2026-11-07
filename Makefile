@@ -13,6 +13,12 @@
 PS5_HOST ?= ps5
 PS5_PORT ?= 9021
 
+# Optional local settings (PS5_HOST, PS5_PORT, ...): copy .env.example to
+# .env - same KEY=VALUE convention the ps5-hackintosh project uses.
+ifneq (,$(wildcard .env))
+include .env
+endif
+
 NAME := ps5greenapple
 SRC_DIR := src
 
@@ -101,7 +107,7 @@ sim:
 # Renders the 512x512 homebrew icon with the project's own gfx/font stack.
 # No external art assets; output goes to build/icon0.png.
 ICON_SRCS := tools/make_icon.c $(SRC_DIR)/gfx.c $(SRC_DIR)/font.c \
-             $(SRC_DIR)/core.c $(SRC_DIR)/fonts.S
+	     $(SRC_DIR)/core.c $(SRC_DIR)/fonts.S
 
 icon:
 	@mkdir -p build
