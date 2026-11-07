@@ -13,6 +13,17 @@
 #include <string.h>
 #include <stdarg.h>
 
+/* ---- Windows host (mingw-w64 dump build) shims ----
+ * The dump backend and app stack are platform-neutral C; only these two
+ * POSIX-isms need mapping. Kept here so no application file carries
+ * #ifdef _WIN32 for them. (See AGENTS.md: keep `make win-x64` green.) */
+#ifdef _WIN32
+#include <direct.h>                                  /* _mkdir */
+#ifndef localtime_r
+#define localtime_r(t, tm) (localtime_s((tm), (t)) == 0)
+#endif
+#endif
+
 #define PSA_VERSION      "1.0.1"
 #define PSA_APP_NAME     "PS5GreenApple"
 #define PSA_W            1920

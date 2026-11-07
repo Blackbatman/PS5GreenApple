@@ -85,6 +85,9 @@ static void finder_draw(Win *w)
 #ifdef __PS5__
         { "Data", "/data" }, { "App0", "/app0" }, { "USB0", "/mnt/usb0" },
         { "User", "/user" }, { "System", "/system_data" }, { "Root", "/" },
+#elif defined(_WIN32)
+        { "Home", "." }, { "Drive C", "C:\\" }, { "Users", "C:\\Users" },
+        { "Temp", "C:\\Windows\\Temp" },
 #else
         { "Home", "." }, { "Root", "/" }, { "Etc", "/etc" }, { "Usr", "/usr" },
 #endif

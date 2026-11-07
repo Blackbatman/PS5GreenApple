@@ -127,14 +127,62 @@ shot 14-settings
 press circle
 wait 200
 
+# close the leftover TextEdit so the persona splash renders unobstructed
+press circle
+wait 200
+
 # ---- 14b. NEXUS OS hub ----
 sel 104
 wait 150
 press cross
 wait 600
 shot 14b-nexus
-press circle
+
+# ---- 14c. NEXUS Windows persona + version picker (defaults to Windows 11) ----
+press right
+wait 300
+shot 14c-nexus-windows
+press down
 wait 200
+
+# ---- 14d. NEXUS Linux roster: 8 flavors, cycle to Omarchy ----
+press right
+wait 300
+press down
+wait 80
+press down
+wait 80
+press down
+wait 80
+press down
+wait 80
+press down
+wait 80
+press down
+wait 80
+press down
+wait 300
+shot 14d-nexus-linux
+
+# ---- 14e. INITIATE Omarchy: splash persona + honest toast ----
+sel 9001
+wait 100
+press cross
+wait 700
+shot 14e-linux-persona
+
+# ---- restore the macOS persona via NEXUS for the shutdown section ----
+sel 104
+wait 150
+press cross
+wait 500
+sel 9001
+wait 100
+press left
+press left
+wait 200
+press cross
+wait 400
 
 # ---- 15. power dialog + restart fade ----
 press options

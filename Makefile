@@ -78,13 +78,32 @@ host:
 	@mkdir -p build/host
 	$(HOST_CC) $(HOST_CFLAGS) -o build/host/$(NAME)-dump $(HOST_SRCS) -lm
 
+# ------------------------- Windows dump builds (cross) -------------------------
+# Cross-compiled from Linux/macOS with mingw-w64 (docs/INSTALL.md has the
+# toolchain install lines). Produces a static PE that runs the full desktop
+# and renders the screenshot pipeline on Windows. NO_SHELL keeps the Terminal
+# builtins while disabling the cmd.exe popen passthrough.
+WIN_CC_X64 := x86_64-w64-mingw32-gcc
+WIN_CC_X86 := i686-w64-mingw32-gcc
+WIN_CFLAGS := -O2 -std=gnu11 -Wall -Wextra -Wno-unused-parameter -DNO_SHELL \
+	      -I$(SRC_DIR) -Ithird_party -static
+WIN_SRCS   := $(filter-out $(SRC_DIR)/backend_sdl2.c,$(wildcard $(SRC_DIR)/*.c) $(SRC_DIR)/fonts.S)
+
+win-x64:
+	@mkdir -p build/x64
+	$(WIN_CC_X64) $(WIN_CFLAGS) -o build/x64/$(NAME)-dump.exe $(WIN_SRCS)
+
+win-x86:
+	@mkdir -p build/x86
+	$(WIN_CC_X86) $(WIN_CFLAGS) -o build/x86/$(NAME)-dump.exe $(WIN_SRCS)
+
 shots: host
 	./build/host/$(NAME)-dump --script scripts/demo-script.txt --outdir shots
 
 clean:
 	rm -rf build $(NAME).elf shots
 
-.PHONY: all host sim shots icon clean deploy
+.PHONY: all host win-x64 win-x86 sim shots icon clean deploy
 
 # ------------------------- desktop sim (macOS / Linux) -------------------------
 # Builds the real SDL2 windowed simulation (backend_sdl2.c) without any PS5
@@ -95,13 +114,13 @@ SIM_SRCS := $(filter-out $(SRC_DIR)/backend_dump.c,$(wildcard $(SRC_DIR)/*.c) $(
 
 sim:
 	@command -v sdl2-config >/dev/null 2>&1 || { \
-	        echo "sdl2-config not found - install SDL2 dev files first:"; \
-	        echo "  macOS:  brew install sdl2"; \
-	        echo "  Debian: apt install libsdl2-dev"; exit 1; }
+                echo "sdl2-config not found - install SDL2 dev files first:"; \
+                echo "  macOS:  brew install sdl2"; \
+                echo "  Debian: apt install libsdl2-dev"; exit 1; }
 	@mkdir -p build/sim
 	$(HOST_CC) $(shell sdl2-config --cflags) -O2 -std=gnu11 -Wall -Wextra \
-	        -Wno-unused-parameter -I$(SRC_DIR) -Ithird_party \
-	        -o build/sim/$(NAME)-sim $(SIM_SRCS) $(shell sdl2-config --libs) -lm
+                -Wno-unused-parameter -I$(SRC_DIR) -Ithird_party \
+                -o build/sim/$(NAME)-sim $(SIM_SRCS) $(shell sdl2-config --libs) -lm
 
 # ------------------------- icon0.png (host tool) -------------------------
 # Renders the 512x512 homebrew icon with the project's own gfx/font stack.

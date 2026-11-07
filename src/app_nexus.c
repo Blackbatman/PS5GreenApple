@@ -67,14 +67,20 @@ static void draw_nexus_windows_realistic(int cx, int cy, int size, float t, int 
 }
 
 static const uint32_t ice_flavors[] = {
-    RGB(255, 248, 230), /* Ubuntu  – vanilla */
-    RGB(65, 120, 210),  /* Fedora  – blueberry */
-    RGB(95, 200, 140),  /* Arch    – mint */
-    RGB(75, 45, 28),    /* Debian  – chocolate */
-    RGB(155, 195, 95),  /* CachyOS – pistachio */
-    RGB(235, 95, 115)   /* Nobara  – strawberry */
+    RGB(255, 248, 230), /* Ubuntu  - vanilla */
+    RGB(65, 120, 210),  /* Fedora  - blueberry */
+    RGB(95, 200, 140),  /* Arch    - mint */
+    RGB(75, 45, 28),    /* Debian  - chocolate */
+    RGB(155, 195, 95),  /* CachyOS - pistachio */
+    RGB(235, 95, 115),  /* Nobara  - strawberry */
+    RGB(135, 207, 62),  /* Mint    - key lime */
+    RGB(72, 66, 82)     /* Omarchy - black sesame */
 };
-#define NUM_ICE_FLAVORS 6
+#define NUM_ICE_FLAVORS 8
+
+/* Windows persona versions offered by the hub (theme picker only -
+ * no Windows version boots on a PS5; see docs/OS_SUPPORT.md) */
+#define NUM_WIN_VERSIONS 4
 
 static void draw_nexus_linux_icecream_realistic(int cx, int cy, int size,
                                                int current_flavor, float melt)
@@ -114,6 +120,7 @@ static void draw_nexus_linux_icecream_realistic(int cx, int cy, int size,
 /* ---------- Hub State ---------- */
 static int   S_selected     = 0;   /* 0=macOS 1=Windows 2=Linux */
 static int   S_linux_flavor = 0;
+static int   S_win_version  = 3;   /* 0=7 1=8.1 2=10 3=11 */
 static float S_melt         = 0.0f;
 static float S_time         = 0.0f;
 
@@ -144,8 +151,10 @@ static void nexus_draw(Win *w)
     /* header */
     gfx_round_rect(x + 20, y + 18, ww - 40, 48, 8, RGBA(10, 20, 40, 220));
     font_draw(FONT_BOLD, "NEXUS  //  OS SELECTION HUB", x + 40, y + 32, 22, RGB(0, 230, 255));
-    font_draw(FONT_UI, "STATUS: STANDBY  |  LINK: SECURE  |  POWER: 100%",
-              x + 520, y + 34, 16, RGB(160, 200, 220));
+    font_draw(FONT_UI, "THEME PERSONA PICKER - NO OS BOOTS FROM HERE",
+              x + 520, y + 34, 16, RGB(255, 170, 90));
+    font_draw(FONT_UI, "STATUS: STANDBY  |  LINK: SECURE",
+              x + ww - 460, y + 34, 16, RGB(160, 200, 220));
 
     int cx = x + ww / 2;
     int cy = y + hh / 2 - 20;
@@ -183,12 +192,32 @@ static void nexus_draw(Win *w)
     if (S_selected == 2)
         gfx_circle_outline(cx + spacing, cy, icon_size/2 + 18, 3, RGB(255, 180, 60));
 
+    if (S_selected == 0) {
+        font_draw(FONT_UI, "Sonoma persona canvas",
+                  cx - spacing - 108, cy + 145, 16, RGB(255, 220, 140));
+        font_draw(FONT_UI, "real bare metal: rodri0x/ps5-hackintosh",
+                  cx - spacing - 108, cy + 165, 14, RGB(120, 180, 200));
+    }
+
+    if (S_selected == 1) {
+        static const char *win_names[NUM_WIN_VERSIONS] = {
+            "Windows 7", "Windows 8.1", "Windows 10", "Windows 11"
+        };
+        font_draw(FONT_UI, win_names[S_win_version], cx - 90, cy + 145, 16,
+                  RGB(255, 220, 140));
+        font_draw(FONT_UI, "Fluent persona - theme only, no driver stack",
+                  cx - 90, cy + 165, 14, RGB(120, 180, 200));
+    }
+
     if (S_selected == 2) {
         static const char *names[] = {
-            "Ubuntu – Vanilla", "Fedora – Blueberry", "Arch – Mint",
-            "Debian – Chocolate", "CachyOS – Pistachio", "Nobara – Strawberry"
+            "Ubuntu - Vanilla", "Fedora - Blueberry", "Arch - Mint",
+            "Debian - Chocolate", "CachyOS - Pistachio", "Nobara - Strawberry",
+            "Mint - Key Lime", "Omarchy - Black Sesame"
         };
         font_draw(FONT_UI, names[S_linux_flavor], cx + spacing - 90, cy + 145, 16, RGB(255, 220, 140));
+        font_draw(FONT_UI, "persona canvas - real Linux: ps5-linux-loader",
+                  cx + spacing - 90, cy + 165, 14, RGB(120, 180, 200));
     }
 
     /* INITIATE button */
@@ -204,12 +233,16 @@ static void nexus_draw(Win *w)
 
     /* bottom data stream */
     gfx_round_rect(x + 20, y + hh - 70, ww - 40, 42, 8, RGBA(8, 16, 30, 230));
-    font_draw(FONT_MONO, "DATA STREAM // KERNEL_NEXUS v3.7.1 | MEM_SCAN OK | QUANTUM_LINK STABLE | SIMULATION LAYER ACTIVE",
+    font_draw(FONT_MONO, "DATA STREAM // KERNEL_NEXUS v3.7.1 | MEM_SCAN OK | SIMULATION LAYER ACTIVE | REAL BOOT CREDITS IN README",
               x + 40, y + hh - 52, 15, RGB(80, 180, 200));
 
     /* navigation */
     if (in_clicked(BTN_LEFT))  S_selected = (S_selected + 2) % 3;
     if (in_clicked(BTN_RIGHT)) S_selected = (S_selected + 1) % 3;
+    if (S_selected == 1) {
+        if (in_clicked(BTN_UP))   S_win_version = (S_win_version + NUM_WIN_VERSIONS - 1) % NUM_WIN_VERSIONS;
+        if (in_clicked(BTN_DOWN)) S_win_version = (S_win_version + 1) % NUM_WIN_VERSIONS;
+    }
     if (S_selected == 2) {
         if (in_clicked(BTN_UP))   S_linux_flavor = (S_linux_flavor + NUM_ICE_FLAVORS - 1) % NUM_ICE_FLAVORS;
         if (in_clicked(BTN_DOWN)) S_linux_flavor = (S_linux_flavor + 1) % NUM_ICE_FLAVORS;
@@ -224,16 +257,20 @@ static void nexus_select_and_boot(void)
     switch (S_selected) {
     case 0:
         desktop_set_os_target(OS_TARGET_MACOS);
-        desktop_toast("NEXUS \u2192 macOS Aqua Slate online");
+        desktop_toast("NEXUS \u2192 macOS Aqua Slate online (persona)");
         break;
-    case 1:
+    case 1: {
+        desktop_set_windows_version(S_win_version);
         desktop_set_os_target(OS_TARGET_WINDOWS);
-        desktop_toast("NEXUS \u2192 Windows Fluent Core online");
+        desktop_toast("NEXUS \u2192 %s Fluent persona online (theme only)",
+                      desktop_windows_version_name(S_win_version));
         break;
+    }
     case 2:
+        desktop_set_linux_persona(S_linux_flavor);
         desktop_set_os_target(OS_TARGET_LINUX);
-        desktop_set_linux_flavor(S_linux_flavor % 2);
-        desktop_toast("NEXUS \u2192 Linux environment online");
+        desktop_toast("NEXUS \u2192 %s environment online (persona)",
+                      desktop_linux_persona_name(S_linux_flavor));
         break;
     }
     wm_close(WIN_NEXUS);

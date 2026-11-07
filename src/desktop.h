@@ -37,6 +37,20 @@ void desktop_toggle_nobara_menu(void);
 void desktop_set_linux_flavor(int flavor);
 int  desktop_get_linux_flavor(void);
 
+/* NEXUS roster bridge (see app_nexus.c): the hub offers 8 Linux flavors and
+ * 4 Windows versions. A hub flavor picks the shell renderer by distro family
+ * (GNOME-family -> shell, everything else -> Plymouth splash) while keeping
+ * the distro's name/label for toasts and the hub UI. Pure canvas state:
+ * selecting a distro never claims that distro boots - see docs/OS_SUPPORT.md. */
+void desktop_set_linux_persona(int hub_flavor);   /* 0..7, see app_nexus.c */
+int  desktop_get_linux_persona(void);
+const char *desktop_linux_persona_name(int hub_flavor);
+int  desktop_linux_persona_is_gnome(int hub_flavor);
+void desktop_set_windows_version(int version);    /* 0=7 1=8.1 2=10 3=11 */
+int  desktop_get_windows_version(void);
+const char *desktop_windows_version_name(int version);
+const char *desktop_windows_version_build(int version);
+
 /* Pointer click router (DualSense touchpad tap on PS5, host mouse):
  * coordinate hit-test against the shell chrome - Start button, cascading
  * menu items, Plymouth buttons, Nobara drawer - then against any hotspot

@@ -1,0 +1,208 @@
+{
+  "_readme": "Harness feature list - see AGENTS.md. 'passes' is only set true with end-to-end evidence recorded in claude-progress.txt. Never edit a verification to make it pass: flip the feature back to false and fix the code.",
+  "release_target": "v2.0.0",
+  "features": [
+    {
+      "id": "host-dump",
+      "feature": "Host dump backend builds clean and renders the desktop to PNGs",
+      "steps": [
+        "make host compiles with 0 warnings",
+        "make shots renders 21 PNGs into shots/",
+        "changed screens are visually spot-checked"
+      ],
+      "passes": true,
+      "evidence": "v1.0.1 CI green (host-shots job); re-verified this session before v2.0.0 work"
+    },
+    {
+      "id": "sim-target",
+      "feature": "SDL2 windowed sim builds on macOS and Linux",
+      "steps": [
+        "make sim compiles 0 warnings",
+        "binary exists and is executable"
+      ],
+      "passes": true,
+      "evidence": "v1.0.1 CI macos-sim job green"
+    },
+    {
+      "id": "ps5-elf",
+      "feature": "PS5 payload ELF builds deterministically against ps5-payload-sdk",
+      "steps": [
+        "make with PS5_PAYLOAD_SDK set produces ps5greenapple.elf",
+        "two clean builds produce identical sha256",
+        "ELF has the full Sce stub import set"
+      ],
+      "passes": true,
+      "evidence": "v1.0.1 CI ps5-elf job green; local determinism checks (a18f8c27... twice) in earlier sessions; re-verified for v2.0.0 below"
+    },
+    {
+      "id": "nexus-hub",
+      "feature": "NEXUS OS Selection Hub opens from the dock with macOS/Windows/Linux picker",
+      "steps": [
+        "dock entry opens the hub",
+        "left/right switches OS",
+        "INITIATE applies the OS persona and closes"
+      ],
+      "passes": true,
+      "evidence": "shipped in 2e5ee74; screenshot 14b-nexus in pipeline"
+    },
+    {
+      "id": "bootcamp-detect",
+      "feature": "Boot Camp detects Linux boot files and NTFS/exFAT volumes",
+      "steps": [
+        "app scans the documented paths",
+        "missing files render as [  -  ] without crashing"
+      ],
+      "passes": true,
+      "evidence": "shipped pre-v1.0.0; exercised by demo script shot 07"
+    },
+    {
+      "id": "terminal-fastfetch",
+      "feature": "Terminal builtins (help/fastfetch/uptime/clear) work without a shell",
+      "steps": [
+        "NO_SHELL build still serves builtins",
+        "fastfetch draws apple art + live system rows"
+      ],
+      "passes": true,
+      "evidence": "v1.0.1 commit 625d4b3; screenshot 05-terminal"
+    },
+    {
+      "id": "system-report",
+      "feature": "System Report shows honest Oberon hardware rows, display-only",
+      "steps": [
+        "SoC/GPU/NIC/wireless/USB rows render from documented facts",
+        "nothing outside the canvas is opened"
+      ],
+      "passes": true,
+      "evidence": "v1.0.1 commit 625d4b3; screenshot 13-system-report"
+    },
+    {
+      "id": "verbose-boot",
+      "feature": "Verbose boot log types out under the Apple logo",
+      "steps": [
+        "8 log lines land before fade-out in the dump timeline",
+        "shot 03-boot shows the full stack"
+      ],
+      "passes": true,
+      "evidence": "v1.0.1 commit 625d4b3, clock-compensation fix verified"
+    },
+    {
+      "id": "icon0",
+      "feature": "sce_sys/icon0.png rendered by the project's own gfx/font stack",
+      "steps": [
+        "make icon produces build/icon0.png",
+        "512x512, gradient + apple + wordmark, rounded transparent"
+      ],
+      "passes": true,
+      "evidence": "commit 2904b02"
+    },
+    {
+      "id": "harness",
+      "feature": "Agent harness operational: AGENTS.md + feature_list.json + init.sh smoke green + progress log",
+      "steps": [
+        "./init.sh passes on a fresh checkout (host smoke: build + scripted PNG render + size check)",
+        "feature_list.json parses as JSON",
+        "progress log has a current-state entry"
+      ],
+      "passes": true,
+      "evidence": "./init.sh green 7/7 on fresh clone (2026-11-08): host build + smoke PNG 86KB + JSON valid + both Windows targets"
+    },
+    {
+      "id": "win-x64",
+      "feature": "Windows x64 dump build (mingw-w64) compiles clean and smoke-renders",
+      "steps": [
+        "make win-x64 compiles 0 warnings",
+        "PE32+ executable",
+        "smoke script renders a non-trivial PNG (wine if available, else scripted-args check + PE import sanity)"
+      ],
+      "passes": true,
+      "evidence": "mingw-w64 GCC 14: 0 warnings, PE32+ x86-64, static (KERNEL32/msvcrt imports only). Runtime smoke not possible in sandbox (no wine) - first Windows run pending user/CI"
+    },
+    {
+      "id": "win-x86",
+      "feature": "Windows x86 (32-bit) dump build compiles clean",
+      "steps": [
+        "make win-x86 compiles 0 warnings",
+        "PE32 executable (i686)"
+      ],
+      "passes": true,
+      "evidence": "mingw-w64 GCC 14: 0 warnings, PE32 i386, static. Runtime smoke not possible in sandbox (no wine)"
+    },
+    {
+      "id": "nexus-windows-picker",
+      "feature": "NEXUS Windows persona gets a 7/8.1/10/11 version picker with honest status line",
+      "steps": [
+        "up/down cycles versions when Windows selected",
+        "status line states theme-only (no bare-metal driver stack)",
+        "INITIATE toasts the chosen version",
+        "rendered shot verified visually"
+      ],
+      "passes": true,
+      "evidence": "shot 14c-nexus-windows: Windows 11 default + honest status line; UP/DOWN cycles 7/8.1/10/11; INITIATE toasts version; visually verified"
+    },
+    {
+      "id": "nexus-linux-roster",
+      "feature": "NEXUS Linux roster grows to 8 flavors (adds Mint, Omarchy) with honest status",
+      "steps": [
+        "8 scoops cycle with names",
+        "status line states persona scope + real-Linux pointer to ps5-linux-loader",
+        "shot verified visually"
+      ],
+      "passes": true,
+      "evidence": "shot 14d-nexus-linux: 8 scoops (Mint Key Lime, Omarchy Black Sesame added), honest status line, selector dot at flavor 7; visually verified"
+    },
+    {
+      "id": "flavor-handoff",
+      "feature": "Hub flavor selection lands in the shell: GNOME-family flavors open the shell renderer, splash-family flavors open the Plymouth splash",
+      "steps": [
+        "desktop_set_linux_persona maps 8 hub flavors to the two shell renderers",
+        "toast names the chosen distro",
+        "desktop renders correct persona after INITIATE"
+      ],
+      "passes": true,
+      "evidence": "desktop_set_linux_persona maps 8 flavors -> GNOME shell vs Plymouth splash; shot 14e-linux-persona shows 'omarchy' splash wordmark + honest toast; splash wordmark now persona-aware"
+    },
+    {
+      "id": "bootcamp-nexus-link",
+      "feature": "Boot Camp cross-launches the NEXUS roster and documents the honest OS matrix",
+      "steps": [
+        "Open NEXUS roster button in Boot Camp",
+        "footer references the real-boot-projects credit"
+      ],
+      "passes": true,
+      "evidence": "shot 11-bootcamp: 'Open NEXUS roster' button + roster note + honest footer lines; window resized 1120x760; visually verified"
+    },
+    {
+      "id": "credits-docs",
+      "feature": "README Credits & Inspiration + docs/OS_SUPPORT.md with verified URLs and honest boot-chain explanation",
+      "steps": [
+        "every credited repo URL was fetched and verified this release",
+        "status matrix states what is real vs persona",
+        "per-distro SDL2 install table reflects 2024-2025 sdl2-compat changes"
+      ],
+      "passes": false,
+      "evidence": ""
+    },
+    {
+      "id": "homebrew-package",
+      "feature": "Homebrew package rebuilt for v2.0.0 (generator committed to repo this time)",
+      "steps": [
+        "scripts/make_homebrew_package.sh produces the zip",
+        "SHA256SUMS verify inside the extracted tree",
+        "tile/index.html filled, INSTALL.txt updated for v2.0.0"
+      ],
+      "passes": false,
+      "evidence": ""
+    },
+    {
+      "id": "release-prep",
+      "feature": "v2.0.0 release prep: version bump, release notes, push guide",
+      "steps": [
+        "PSA_VERSION=2.0.0 across code/docs",
+        "docs/RELEASE_NOTES_v2.0.0.md drafted from verified changes only",
+        "docs/PUSH_GUIDE.md gives the exact user push commands (tag push triggers release.yml)"
+      ],
+      "passes": false,
+      "evidence": ""
+    }
+  ]
+}

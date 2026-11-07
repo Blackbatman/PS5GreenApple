@@ -37,6 +37,25 @@ static int S_plymouth_ticks = 0;     /* Plymouth loader animation counter    */
 static int S_last_target = -1;       /* OS-target change detector            */
 static int S_disconnect_confirm = 0; /* sandbox shutdown confirm dialog      */
 
+/* NEXUS roster bridge state: which hub flavor/version the user chose.
+ * Labels only - the canvas renders personas, never foreign kernels. */
+static int S_linux_hub  = 5;   /* index into the roster below (Nobara)    */
+static int S_win_version = 3;  /* 0=7 1=8.1 2=10 3=11                     */
+
+/* The 8-distro NEXUS roster. GNOME-family distros get the shell renderer,
+ * the rest enter through the Plymouth splash. Names are display strings
+ * only; no distro is claimed to boot (docs/OS_SUPPORT.md has the matrix). */
+static const char *LINUX_PERSONAS[8] = {
+    "Ubuntu", "Fedora", "Arch", "Debian",
+    "CachyOS", "Nobara", "Mint", "Omarchy"
+};
+static const int LINUX_PERSONA_GNOME[8] = { 1, 1, 0, 0, 0, 1, 1, 0 };
+
+static const char *WIN_VERSIONS[4]  = { "Windows 7", "Windows 8.1",
+                                        "Windows 10", "Windows 11" };
+static const char *WIN_BUILDS[4]    = { "6.1.7601", "6.3.9600",
+                                        "10.0.19045", "10.0.22631" };
+
 /* Boot Camp OS-shell target: which environment the background canvas is
  * currently simulating. Pure local UI state - switching only re-routes
  * the background renderer, nothing outside the sandbox is touched. */
@@ -202,6 +221,51 @@ void desktop_set_linux_flavor(int flavor)
 }
 
 int desktop_get_linux_flavor(void) { return S_linux_flavor; }
+
+void desktop_set_linux_persona(int hub_flavor)
+{
+    if (hub_flavor < 0 || hub_flavor > 7) hub_flavor = 5;
+    S_linux_hub = hub_flavor;
+    /* GNOME-family distros land straight on the shell renderer; splash-family
+     * distros enter via the Plymouth animation like a real distro boot. */
+    S_linux_flavor = LINUX_PERSONA_GNOME[hub_flavor] ? 0 : 1;
+    S_nobara_menu_open = 0;
+    if (S_linux_flavor == 1) S_plymouth_ticks = 0;
+}
+
+int desktop_get_linux_persona(void) { return S_linux_hub; }
+
+const char *desktop_linux_persona_name(int hub_flavor)
+{
+    if (hub_flavor < 0 || hub_flavor > 7) hub_flavor = 5;
+    return LINUX_PERSONAS[hub_flavor];
+}
+
+int desktop_linux_persona_is_gnome(int hub_flavor)
+{
+    if (hub_flavor < 0 || hub_flavor > 7) hub_flavor = 5;
+    return LINUX_PERSONA_GNOME[hub_flavor];
+}
+
+void desktop_set_windows_version(int version)
+{
+    if (version < 0 || version > 3) version = 3;
+    S_win_version = version;
+}
+
+int desktop_get_windows_version(void) { return S_win_version; }
+
+const char *desktop_windows_version_name(int version)
+{
+    if (version < 0 || version > 3) version = 3;
+    return WIN_VERSIONS[version];
+}
+
+const char *desktop_windows_version_build(int version)
+{
+    if (version < 0 || version > 3) version = 3;
+    return WIN_BUILDS[version];
+}
 
 /* ---------------- shared shell geometry (720p reference, scaled) --------
  * Single source of truth so the renderer, the per-frame hotspots and the
@@ -375,10 +439,11 @@ void desktop_render_background(int active_os_target, int screen_width, int scree
 
     case OS_TARGET_LINUX:
         if (desktop_get_linux_flavor() == 1) {
-            /* -- SUB-MODE A: CachyOS / Plymouth boot splash simulation --
-             * Animated on the core render clock: the light-green tracker
-             * sweeps the loading track, then the user enters the live
-             * Nobara shell with one click. Pure canvas state, no kernel. */
+            /* -- Plymouth boot splash simulation (splash-family distros) --
+             * Animated on the core render clock: the green tracker sweeps
+             * the loading track, then the user enters the live shell with
+             * one click. Wordmark follows the NEXUS roster selection.
+             * Pure canvas state, no kernel. */
             ShellGeo gg;
             shell_geo(sw, sh, &gg);
             gfx_clear(RGB(0x0C, 0x0C, 0x0E));   /* deep pitch-black stealth screen */
@@ -392,7 +457,19 @@ void desktop_render_background(int active_os_target, int screen_width, int scree
             gfx_rect(tx0, ty0, track_w, track_h, RGB(0x1C, 0x1C, 0x1E));
             gfx_rect(tx0 + off, ty0, seg_w, track_h, RGB(0x00, 0xFF, 0x7F));  /* Cachy light green */
 
-            const char *brand = "cachyos";
+            /* lowercase wordmark of the selected splash-family persona */
+            char splash_brand[24];
+            {
+                const char *pn = desktop_linux_persona_name(S_linux_hub);
+                size_t i;
+                for (i = 0; pn[i] && i < sizeof(splash_brand) - 1; i++) {
+                    char c = pn[i];
+                    if (c >= 'A' && c <= 'Z') c = (char)(c + 32);
+                    splash_brand[i] = c;
+                }
+                splash_brand[i] = 0;
+            }
+            const char *brand = splash_brand;
             int bw = font_text_w(FONT_BOLD, brand, 24 * gg.s);
             font_draw(FONT_BOLD, brand, sw / 2 - bw / 2, ty0 + (int)(26 * gg.s),
                       24 * gg.s, RGB(0x00, 0xFF, 0x7F));
@@ -402,7 +479,7 @@ void desktop_render_background(int active_os_target, int screen_width, int scree
                       16 * gg.s, RGB(0x55, 0x55, 0x5A));
 
             shell_button(910, gg.pl_x, gg.pl_y, gg.pl_w, gg.pl_h,
-                         "Load Nobara GUI", RGB(0x1C, 0x1C, 0x1E), RGB(0x00, 0x7F, 0x4F));
+                         "Load desktop GUI", RGB(0x1C, 0x1C, 0x1E), RGB(0x00, 0x7F, 0x4F));
             shell_button(918, gg.pl_x, gg.pl_bm_y, gg.pl_w, gg.pl_h,
                          "Boot Manager", RGB(0x1C, 0x1C, 0x1E), RGB(0x00, 0x7F, 0x4F));
         } else {
@@ -953,9 +1030,9 @@ static void dispatch_action(int id)
         break;
     }
     /* ---- interactive shell chrome: Linux dual-flavor loop ---- */
-    case 910: desktop_set_linux_flavor(0); desktop_toast("Nobara GNOME shell online"); break;
+    case 910: desktop_set_linux_flavor(0); desktop_toast("Desktop shell online (persona)"); break;
     case 911: desktop_toggle_nobara_menu(); break;
-    case 912: desktop_set_linux_flavor(1); desktop_toast("Returning to CachyOS splash"); break;
+    case 912: desktop_set_linux_flavor(1); desktop_toast("Returning to splash"); break;
     case 913: S_nobara_menu_open = 0; desktop_toast("Proton GE runtime: simulated launch"); break;
     case 914: S_nobara_menu_open = 0; app_finder_open(); break;
     case 915: S_nobara_menu_open = 0; app_terminal_open(); break;

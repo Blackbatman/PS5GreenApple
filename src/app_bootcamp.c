@@ -74,7 +74,7 @@ void app_bootcamp_open(void)
 {
     bc_detect();
     if (!wm_find(WIN_BOOTCAMP))
-        wm_open(WIN_BOOTCAMP, "Boot Camp", CHROME_MAC, 400, 120, 1120, 700, bc_draw);
+        wm_open(WIN_BOOTCAMP, "Boot Camp", CHROME_MAC, 400, 80, 1120, 760, bc_draw);
     else
         wm_raise(wm_find(WIN_BOOTCAMP));
 }
@@ -161,22 +161,38 @@ static void bc_draw(Win *w)
     }
 
     yy += 62;
+    /* NEXUS cross-link: the full honest OS roster (Windows 7-11, macOS,
+     * 8 Linux flavors) lives in the NEXUS hub; this button hands off. */
+    if (ui_button(705, x, yy, 250, 46, "Open NEXUS roster", 0)) { }
+    if (ui_pressed(705)) app_nexus_open();
+    font_draw(FONT_UI, "Full OS roster: Windows 7-11, macOS + 8 Linux flavors (theme personas)",
+              x + 262, yy + 16, 15, g_theme.text_dim);
+    yy += 62;
     font_draw(FONT_UI, "Boot Camp reuses the real OS shell renderers and syncs the whole desktop",
               x, yy, 15, g_theme.text_dim);
     font_draw(FONT_UI, "background in a single frame. Foreign shells stay interactive: the Windows",
               x, yy + 20, 15, g_theme.text_dim);
     font_draw(FONT_UI, "taskbar runs a cascading Start menu, Linux boots through a CachyOS splash.",
               x, yy + 40, 15, g_theme.text_dim);
+    font_draw(FONT_UI, "These are theme personas inside the sandbox - no OS boots from this payload.",
+              x, yy + 60, 15, g_theme.text_dim);
+    font_draw(FONT_UI, "Real bare-metal work: ps5-hackintosh (macOS) and ps5-linux-loader (Linux).",
+              x, yy + 80, 15, g_theme.text_dim);
 }
 
 static void win_shell_draw(Win *w)
 {
+    /* Reflects the Windows persona version chosen in NEXUS (default 11). */
+    const char *ver = desktop_windows_version_build(desktop_get_windows_version());
+    char l1[64], l5[64];
+    psa_snprintf(l1, sizeof(l1), "Microsoft Windows [Version %s]", ver);
+    psa_snprintf(l5, sizeof(l5), "Microsoft Windows [Version %s]", ver);
     static const char *lines[] = {
-        "Microsoft Windows [Version 10.0.22631.3447]",
+        NULL,
         "(c) Microsoft Corporation. All rights reserved.",
         "",
         "C:\\Users\\PS5> ver",
-        "Microsoft Windows [Version 10.0.22631.3447]",
+        NULL,
         "C:\\Users\\PS5> dir C:\\",
         " Volume in drive C is Windows-SSD",
         " Directory of C:\\",
@@ -187,6 +203,8 @@ static void win_shell_draw(Win *w)
         "",
         "C:\\Users\\PS5>"
     };
+    lines[0] = l1;
+    lines[4] = l5;
     for (int i = 0; i < (int)(sizeof(lines) / sizeof(lines[0])); i++)
         font_draw(FONT_MONO, lines[i], w->x + 16, w->y + 64 + i * 22, 16, RGB(204, 204, 204));
     if (w == wm_top() && (now_ms() / 500) % 2 == 0)

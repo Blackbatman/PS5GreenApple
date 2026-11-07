@@ -57,6 +57,49 @@ void sysinfo_collect(SysInfo *si)
     si->disk_total_mb = 825 * 1024; si->disk_free_mb = 400 * 1024;
 }
 #else /* host */
+#if defined(_WIN32)
+/* Windows (mingw dump build): no uname, no /proc - report what the Win32
+ * API can answer honestly, placeholders elsewhere. */
+#include <windows.h>
+
+static void win_mem(char *out, int n)
+{
+    MEMORYSTATUSEX ms;
+    ms.dwLength = sizeof(ms);
+    if (!GlobalMemoryStatusEx(&ms)) { psa_strcpy(out, (size_t)n, "unknown"); return; }
+    psa_snprintf(out, (size_t)n, "%.1f GB physical",
+                 (double)ms.ullTotalPhys / (1024.0 * 1024.0 * 1024.0));
+}
+
+void sysinfo_collect(SysInfo *si)
+{
+    memset(si, 0, sizeof(*si));
+    psa_strcpy(si->model, sizeof(si->model), "Windows host development machine");
+    psa_strcpy(si->fw, sizeof(si->fw), "n/a (host build)");
+    psa_strcpy(si->kernel, sizeof(si->kernel), "Windows (dump build, NO_SHELL)");
+    si->fw_detected = 1;
+    {
+        SYSTEM_INFO sinfo;
+        GetSystemInfo(&sinfo);
+        psa_snprintf(si->cpu, sizeof(si->cpu), "x86 host (%u logical processors)",
+                     (unsigned)sinfo.dwNumberOfProcessors);
+        psa_snprintf(si->cpu_cores, sizeof(si->cpu_cores), "%u",
+                     (unsigned)sinfo.dwNumberOfProcessors);
+    }
+    win_mem(si->mem_total, sizeof(si->mem_total));
+    si->mem_detected = 1;
+    psa_strcpy(si->soc, sizeof(si->soc), "host development machine");
+    psa_strcpy(si->gpu, sizeof(si->gpu), "none - software rasterizer only");
+    psa_strcpy(si->mem_bw, sizeof(si->mem_bw), "n/a");
+    psa_strcpy(si->nic, sizeof(si->nic), "host network");
+    psa_strcpy(si->wireless, sizeof(si->wireless), "n/a");
+    psa_strcpy(si->usb, sizeof(si->usb), "host USB");
+    psa_strcpy(si->loader, sizeof(si->loader), "host dump backend (Windows)");
+    psa_strcpy(si->display, sizeof(si->display), "1920x1080 (PNG dump)");
+    psa_strcpy(si->renderer, sizeof(si->renderer), "PS5GreenApple rasterizer");
+    si->disk_total_mb = 512 * 1024; si->disk_free_mb = 128 * 1024;
+}
+#else /* POSIX host */
 #include <unistd.h>
 #include <sys/utsname.h>
 
@@ -130,6 +173,7 @@ void sysinfo_collect(SysInfo *si)
     psa_strcpy(si->renderer, sizeof(si->renderer), "PS5GreenApple rasterizer");
     host_disk(si);
 }
+#endif /* _WIN32 */
 #endif
 
 /* ---------------- live telemetry dashboard (sandbox mock) ----------------

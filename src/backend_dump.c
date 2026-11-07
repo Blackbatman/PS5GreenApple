@@ -18,6 +18,9 @@
 #define STB_IMAGE_WRITE_IMPLEMENTATION
 #include "stb_image_write.h"
 #include <time.h>
+#ifdef _WIN32
+#include <windows.h>
+#endif
 
 uint64_t g_vclock = 0;
 
@@ -36,6 +39,19 @@ static char S_outdir[256];
 static int S_press_hold = 0;
 static int S_should_close = 0;
 
+/* Monotonic real time: QPC on Windows (timespec/CLOCK_MONOTONIC elsewhere).
+ * Only used to measure the real cost of PNG writes so the 20x virtual clock
+ * can be compensated - see the shot command below. */
+#ifdef _WIN32
+static LARGE_INTEGER S_qpc0, S_qpf;
+
+static uint64_t real_ms(void)
+{
+    LARGE_INTEGER now;
+    QueryPerformanceCounter(&now);
+    return (uint64_t)((now.QuadPart - S_qpc0.QuadPart) * 1000 / S_qpf.QuadPart);
+}
+#else
 static struct timespec S_real0;
 
 static uint64_t real_ms(void)
@@ -44,6 +60,7 @@ static uint64_t real_ms(void)
     clock_gettime(CLOCK_MONOTONIC, &t);
     return (uint64_t)(t.tv_sec - S_real0.tv_sec) * 1000 + (t.tv_nsec - S_real0.tv_nsec) / 1000000;
 }
+#endif
 
 static int btn_from_name(const char *s)
 {
@@ -109,7 +126,12 @@ int video_init(int argc, char **argv)
     }
     load_script(script);
     ensure_dir(S_outdir);
+#ifdef _WIN32
+    QueryPerformanceFrequency(&S_qpf);
+    QueryPerformanceCounter(&S_qpc0);
+#else
     clock_gettime(CLOCK_MONOTONIC, &S_real0);
+#endif
     static uint32_t fb[PSA_W * PSA_H];   /* 8.3 MB in .bss */
     gfx_init(fb, PSA_W, PSA_H);
     return 0;

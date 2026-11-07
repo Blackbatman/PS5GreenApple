@@ -1,0 +1,67 @@
+PS5GreenApple - agent progress log (append-only; git history is the other half)
+================================================================================
+
+Project state at harness initialization (2026-11-08, session after v1.0.1)
+--------------------------------------------------------------------------------
+- Upstream main @ 625d4b3 "Hackintosh-study edition" (v1.0.1): CI green on all
+  three jobs (host-shots, macos-sim, ps5-elf). Optional Windows host job did
+  not exist in ci.yml; the v1.0.x release workflow's Windows job failed
+  because the host code had no _WIN32 paths.
+- v1.0.0/v1.0.1 public releases exist with CI-published assets.
+- Known gaps being addressed for v2.0.0 (user-approved scope):
+    * Windows x64 + x86 dump builds (mingw-w64)  [feature_list: win-x64, win-x86]
+    * NEXUS honest OS roster: Windows 7/8.1/10/11 picker, Linux 8 flavors
+      (adds Mint, Omarchy), per-OS honest status lines  [nexus-*]
+    * Boot Camp <-> NEXUS cross-link  [bootcamp-nexus-link]
+    * Agent harness (this very set of files)  [harness]
+    * Credits + OS-support docs with verified URLs  [credits-docs]
+    * Homebrew package generator committed to the repo  [homebrew-package]
+- User decision of record (this release): honest roster mode. NEXUS states
+  clearly which OS access is real (theme persona) vs which requires projects
+  like ps5-hackintosh / ps5-linux-loader. No bare-metal claims are made by
+  this payload. The user pushes to GitHub themselves; agents never request
+  secrets in chat (AGENTS.md approval gates).
+- Environment notes for fresh sessions:
+    * PS5 ELF: reproduce SDK per ci.yml (ps5-payload-sdk.zip + LLVM 18 +
+      ps5-payload-dev/SDL build into $PS5_PAYLOAD_SDK/target). Determinism
+      gate: two clean builds, identical sha256.
+    * Windows: mingw-w64 cross builds, -DNO_SHELL (Terminal builtins stay
+      live; cmd.exe passthrough disabled). fonts.S carries a PE branch.
+    * SDL2 packaging changed 2024-2025: Fedora/Nobara -> sdl2-compat-devel,
+      Arch/CachyOS/Omarchy -> sdl2-compat (see docs/INSTALL.md table).
+
+Session log
+--------------------------------------------------------------------------------
+[2026-11-08] harness-init | Initialized AGENTS.md, feature_list.json (9 true
+  with evidence, 10 false for v2.0.0), init.sh, this log, and
+  docs/AGENT_SESSION_PROMPT.md. Next session: continue down feature_list.json
+  in priority order (win-x64 -> win-x86 -> nexus-windows-picker ->
+  nexus-linux-roster -> flavor-handoff -> bootcamp-nexus-link ->
+  credits-docs -> homebrew-package -> release-prep), one feature at a time,
+  flipping "passes" only with end-to-end evidence.
+
+[2026-11-08] win-port + harness-verify | Windows x64+x86 dump builds landed:
+  common.h _WIN32 shims (direct.h/_mkdir, localtime_s), sysinfo.c Win32 branch
+  (GlobalMemoryStatusEx/GetSystemInfo, no uname), fonts.S PE/COFF branch
+  (.rdata"dr", _-prefix on i386 only, no GNU-stack note on PE), backend_dump.c
+  QPC clock, app_finder.c Windows favorites, Makefile win-x64/win-x86 (-static,
+  -DNO_SHELL). mingw-w64 GCC 14 via local deb extraction (sandbox has no root;
+  toolchain not committed). 0 warnings both arches; PE32+/PE32 verified with
+  `file`, imports = KERNEL32+msvcrt only. No wine in sandbox -> runtime smoke
+  deferred to user/CI (recorded in feature evidence). init.sh gate: 7/7 PASS.
+  Flipped: harness, win-x64, win-x86. Next: nexus-windows-picker.
+
+[2026-11-08] nexus-roster | NEXUS honest roster + BootCamp integration shipped:
+  Windows 7/8.1/10/11 version picker (UP/DOWN, honest "theme only, no driver
+  stack" line), Linux roster 6 -> 8 flavors (Mint - Key Lime, Omarchy - Black
+  Sesame), header now states "THEME PERSONA PICKER - NO OS BOOTS FROM HERE",
+  per-OS status lines credit ps5-hackintosh / ps5-linux-loader. desktop.c:
+  new roster bridge (desktop_set_linux_persona / windows_version + name/build
+  getters); Plymouth splash wordmark now follows the selected persona
+  ("omarchy" rendered and verified); BootCamp gained the NEXUS cross-link
+  button, version-aware cmd.exe mock, honest footer, 1120x760 window.
+  Demo pipeline grew to 21 shots (14c windows picker, 14d 8-flavor roster,
+  14e persona handoff). Script lessons recorded: press commands need >=80ms
+  gaps (rising-edge merge), in-window INITIATE needs `sel 9001` first, and
+  leftover TextEdit must close before splash shots. All four features flipped
+  with visual evidence. Next: PS5 ELF build + docs.
