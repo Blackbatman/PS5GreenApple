@@ -1,6 +1,6 @@
 {
   "_readme": "Harness feature list - see AGENTS.md. 'passes' is only set true with end-to-end evidence recorded in claude-progress.txt. Never edit a verification to make it pass: flip the feature back to false and fix the code.",
-  "release_target": "v2.0.0",
+  "release_target": "v2.0.1",
   "features": [
     {
       "id": "host-dump",
@@ -195,14 +195,61 @@
     },
     {
       "id": "release-prep",
-      "feature": "v2.0.0 release prep: version bump, release notes, push guide",
+      "feature": "v2.0.1 release prep: two-line merge, version bump, release notes, push guide",
       "steps": [
         "PSA_VERSION=2.0.0 across code/docs",
         "docs/RELEASE_NOTES_v2.0.0.md drafted from verified changes only",
-        "docs/PUSH_GUIDE.md gives the exact user push commands (tag push triggers release.yml)"
+        "docs/PUSH_GUIDE.md gives the exact user push commands (tag push triggers release.yml)",
+        "merge commit unites v2.0.0 and v1.1.0 histories - push is a fast-forward"
       ],
       "passes": true,
-      "evidence": "PSA_VERSION=2.0.0 in code+package+notes; RELEASE_NOTES_v2.0.0.md from verified changes; PUSH_GUIDE.md rewritten for the diverged remote (v1.1.0 line found on origin, superseded via --force-with-lease, v1.1.0 tag preserved); release.yml publish waits on all 4 build jobs incl. windows-host (msys2, make win-x64); per-port asset names + screenshots zip + SHA256SUMS.txt + notes body from docs/RELEASE_NOTES_${tag}.md; no secrets requested in chat"
+      "evidence": "PSA_VERSION=2.0.1 in code+package+notes; docs/RELEASE_NOTES_v2.0.1.md is the CI release body (body_path); PUSH_GUIDE rewritten (fast-forward push, no force); release.yml publishes 11 assets from 10 gated port jobs; smoke-test.sh 7/0/1 + init.sh 7/7 green; no secrets requested in chat"
+    },
+    {
+      "id": "nexus-pages",
+      "feature": "NEXUS becomes a 3-page hub (L1/R1): honest selector + Boot Manager catalog + quick credits",
+      "steps": [
+        "page 0 keeps the v2.0.0 honest roster (Windows picker, 8 flavors, INITIATE)",
+        "page 1 renders the bootmgr chain-load catalog with honest PS5 statuses",
+        "page 2 renders the quick-credits list without OOB reads",
+        "L1/R1 cycles pages; O returns to selector; O/OPTIONS closes from page 0 only",
+        "shots 14f/14g/14h visually verified"
+      ],
+      "passes": true,
+      "evidence": "src/app_nexus.c merged edition; shots 14f-nexus-bootmgr (11 entries, color-coded), 14g detail card, 14h quick credits all visually verified; desktop.c circle-guard fix verified (window no longer closes on inner pages); OOB read in credits page clamped"
+    },
+    {
+      "id": "credits-app",
+      "feature": "Credits app on the dock + CREDITS.md (API-verified licenses)",
+      "steps": [
+        "dock entry opens the Credits window",
+        "sections: foundation / jailbreak scene / inspiration with licenses",
+        "CREDITS.md ships in repo"
+      ],
+      "passes": true,
+      "evidence": "src/app_credits.c mounted via apps.h registry + desktop dock (shot 14i-credits visually verified, dock icon highlighted); CREDITS.md taken from the v1.1.0 line (their session API-verified every URL)"
+    },
+    {
+      "id": "bootmgr-catalog",
+      "feature": "Boot Manager chain-load catalog embedded in the payload (PS5 display-only, desktop QEMU preview)",
+      "steps": [
+        "11 entries with kind chips + honest per-OS status lines",
+        "detail card shows the real boot chain per OS",
+        "desktop ports build the qemu command from $HOME/PS5GreenApple/ISOs"
+      ],
+      "passes": true,
+      "evidence": "smoke-test.sh: 'boot manager catalog embedded - 11 entries, honest statuses'; shots 14f/14g verified; PS5 ELF links bootmgr.c (deterministic 9d3b2fc9...). Real VM launch pending: needs user ISO + qemu on the desktop host (bm_can_launch path verified)"
+    },
+    {
+      "id": "release-matrix",
+      "feature": "Union release matrix: 10 gated port jobs, 11 per-port assets, zero name collisions",
+      "steps": [
+        "publish job needs all 10 build jobs (download-artifact snapshot race fixed)",
+        "assets renamed per port (dump/sim x arch); windows sims ship exe+dll zips",
+        "screenshots collapse into one zip; SHA256SUMS.txt generated on the release"
+      ],
+      "passes": true,
+      "evidence": "release.yml 11 jobs, needs=[10 builds] validated by YAML parse; asset-name table in RELEASE_NOTES_v2.0.1.md; msys2 windows jobs + mac intel/universal + linux-arm64 job definitions proven green in the v1.1.0 CI runs (42407558599, 42407690105); local dry-run: make win-x64/win-x86 0-warn PE32+/PE32"
     }
   ]
 }

@@ -103,7 +103,7 @@ shots: host
 clean:
 	rm -rf build $(NAME).elf shots
 
-.PHONY: all host win-x64 win-x86 sim shots icon clean deploy
+.PHONY: all host win-x64 win-x86 sim shots icon clean deploy windows windows-x86
 
 # ------------------------- desktop sim (macOS / Linux) -------------------------
 # Builds the real SDL2 windowed simulation (backend_sdl2.c) without any PS5
@@ -116,13 +116,13 @@ SIM_SRCS := $(filter-out $(SRC_DIR)/backend_dump.c,$(wildcard $(SRC_DIR)/*.c) $(
 
 sim:
 	@command -v sdl2-config >/dev/null 2>&1 || { \
-                echo "sdl2-config not found - install SDL2 dev files first:"; \
-                echo "  macOS:  brew install sdl2"; \
-                echo "  Debian: apt install libsdl2-dev"; exit 1; }
+	        echo "sdl2-config not found - install SDL2 dev files first:"; \
+	        echo "  macOS:  brew install sdl2"; \
+	        echo "  Debian: apt install libsdl2-dev"; exit 1; }
 	@mkdir -p build/sim
 	$(HOST_CC) $(shell sdl2-config --cflags) -O2 -std=gnu11 -Wall -Wextra \
-                -Wno-unused-parameter -I$(SRC_DIR) -Ithird_party \
-                -o build/sim/$(NAME)-sim $(SIM_SRCS) $(shell sdl2-config --libs) -lm
+	        -Wno-unused-parameter -I$(SRC_DIR) -Ithird_party \
+	        -o build/sim/$(NAME)-sim $(SIM_SRCS) $(shell sdl2-config --libs) -lm
 
 # ------------------------- icon0.png (host tool) -------------------------
 # Renders the 512x512 homebrew icon with the project's own gfx/font stack.
@@ -135,3 +135,24 @@ icon:
 	$(HOST_CC) $(HOST_CFLAGS) -o build/make_icon $(ICON_SRCS) -lm
 	./build/make_icon build/icon0.png
 
+# ------------------------- Windows (mingw-w64) -------------------------
+# Builds the SDL2 windowed port as a Windows exe.
+#   make windows        -> build/win64/ps5greenapple.exe       (64-bit)
+#   make windows-x86    -> build/win32/ps5greenapple-x86.exe   (32-bit)
+# Prereqs (msys2): pacman -S mingw-w64-x86_64-gcc mingw-w64-x86_64-SDL2
+# Cross-build from Linux/macOS needs an mingw SDL2 sysroot via WIN_SDL_*.
+MINGW_CC       ?= x86_64-w64-mingw32-gcc
+MINGW_CFLAGS   := -O2 -std=gnu11 -Wall -Wextra -Wno-unused-parameter \
+	          -I$(SRC_DIR) -Ithird_party
+WIN_SDL_CFLAGS ?= $(shell pkg-config --cflags sdl2 2>/dev/null)
+WIN_SDL_LIBS   ?= $(shell pkg-config --libs sdl2 2>/dev/null || echo -lSDL2)
+
+windows:
+	@mkdir -p build/win64
+	$(MINGW_CC) $(MINGW_CFLAGS) $(WIN_SDL_CFLAGS) \
+	        -o build/win64/ps5greenapple.exe $(SIM_SRCS) $(WIN_SDL_LIBS) -lm
+
+windows-x86:
+	@mkdir -p build/win32
+	$(MINGW_CC) $(MINGW_CFLAGS) $(WIN_SDL_CFLAGS) \
+	        -o build/win32/ps5greenapple-x86.exe $(SIM_SRCS) $(WIN_SDL_LIBS) -lm

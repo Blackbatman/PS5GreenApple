@@ -30,8 +30,34 @@ jobs:
             build/host/ps5greenapple-dump
             shots
 
+  linux-arm64:
+    name: Linux arm64 binaries
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install SDL2
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q libsdl2-dev
+
+      - name: Build host dump + SDL sim
+        run: |
+          make host
+          make sim
+          cp build/host/ps5greenapple-dump ps5greenapple-dump-arm64
+          cp build/sim/ps5greenapple-sim ps5greenapple-sim-linux-arm64
+
+      - name: Upload Linux arm64 artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-arm64
+          path: |
+            ps5greenapple-dump-arm64
+            ps5greenapple-sim-linux-arm64
+
   macos-sim:
-    name: macOS SDL sim
+    name: macOS arm64 sim
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v5
@@ -40,18 +66,185 @@ jobs:
         run: brew install sdl2
 
       - name: Build SDL2 sim
-        run: make sim
+        run: |
+          make sim
+          cp build/sim/ps5greenapple-sim ps5greenapple-sim-arm64
 
       - name: Verify sim binary
         run: |
           test -x build/sim/ps5greenapple-sim
           file build/sim/ps5greenapple-sim
 
-      - name: Upload macOS sim artifact
+      - name: Upload macOS arm64 sim artifact
         uses: actions/upload-artifact@v4
         with:
-          name: macos-sim
-          path: build/sim/ps5greenapple-sim
+          name: macos-sim-arm64
+          path: ps5greenapple-sim-arm64
+
+  macos-sim-intel:
+    name: macOS Intel sim
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install SDL2
+        run: brew install sdl2
+
+      - name: Build SDL2 sim
+        run: |
+          make sim
+          cp build/sim/ps5greenapple-sim ps5greenapple-sim-x64
+
+      - name: Verify sim binary
+        run: |
+          test -x build/sim/ps5greenapple-sim
+          file build/sim/ps5greenapple-sim
+
+      - name: Upload macOS Intel sim artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-sim-x64
+          path: ps5greenapple-sim-x64
+
+  macos-universal:
+    name: macOS universal sim
+    runs-on: macos-latest
+    needs: [ macos-sim, macos-sim-intel ]
+    steps:
+      - name: Download arm64 sim
+        uses: actions/download-artifact@v4
+        with:
+          name: macos-sim-arm64
+          path: arm64
+
+      - name: Download Intel sim
+        uses: actions/download-artifact@v4
+        with:
+          name: macos-sim-x64
+          path: x64
+
+      - name: Lipo universal binary
+        run: |
+          lipo -create arm64/ps5greenapple-sim-arm64 x64/ps5greenapple-sim-x64 \
+               -output ps5greenapple-sim-universal
+          lipo -info ps5greenapple-sim-universal
+
+      - name: Upload universal sim artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-sim-universal
+          path: ps5greenapple-sim-universal
+
+  windows-dump-x64:
+    name: Windows x64 static dump
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v5
+
+      # Static, dependency-free renderer binary (win-x64 target): the exact
+      # binary docs/INSTALL.md advertises. msys2 pattern proven in the
+      # v1.1.0 runs - windows runners have no make in Git Bash.
+      - name: Set up MinGW toolchain
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: false
+          install: mingw-w64-x86_64-gcc make file
+
+      - name: Build static x64 dump
+        run: |
+          make win-x64 WIN_CC_X64=gcc
+          file build/x64/ps5greenapple-dump.exe
+
+      - name: Upload Windows dump x64 artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-dump-x64
+          path: build/x64/ps5greenapple-dump.exe
+
+  windows-dump-x86:
+    name: Windows x86 static dump
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up MinGW (32-bit) toolchain
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW32
+          update: false
+          install: mingw-w64-i686-gcc make file
+
+      - name: Build static x86 dump
+        run: |
+          make win-x86 WIN_CC_X86=gcc
+          file build/x86/ps5greenapple-dump.exe
+
+      - name: Upload Windows dump x86 artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-dump-x86
+          path: build/x86/ps5greenapple-dump.exe
+
+  windows-sim-x64:
+    name: Windows x64 SDL sim
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: false
+          install: mingw-w64-x86_64-gcc mingw-w64-x86_64-SDL2 mingw-w64-x86_64-pkgconf make file
+
+      - name: Build x64 exe
+        run: |
+          make windows
+          file build/win64/ps5greenapple.exe
+          cp /mingw64/bin/SDL2.dll build/win64/
+
+      - name: Upload Windows sim x64 artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-sim-x64
+          path: build/win64/*
+
+  windows-sim-x86:
+    name: Windows x86 SDL sim
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW32
+          update: false
+          install: mingw-w64-i686-gcc mingw-w64-i686-SDL2 mingw-w64-i686-pkgconf make file
+
+      - name: Build x86 exe
+        run: |
+          make windows-x86 MINGW_CC=i686-w64-mingw32-gcc
+          file build/win32/ps5greenapple-x86.exe
+          cp /mingw32/bin/SDL2.dll build/win32/
+
+      - name: Upload Windows sim x86 artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-sim-x86
+          path: build/win32/*
 
   ps5-elf:
     name: PS5 payload ELF
@@ -117,46 +310,15 @@ jobs:
           name: ps5-elf
           path: ps5greenapple.elf
 
-  windows-host:
-    name: Windows x64 host dump
-    runs-on: windows-latest
-    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
-    defaults:
-      run:
-        shell: msys2 {0}
-    steps:
-      - uses: actions/checkout@v5
-
-      # msys2 pattern (proven in the v1.1.0 runs) instead of choco mingw +
-      # bare `make`: windows runners have no make on PATH in Git Bash.
-      # win-x64 is the exact static binary our docs advertise
-      # (build/x64/ps5greenapple-dump.exe, KERNEL32+msvcrt imports only).
-      - name: Set up MinGW toolchain
-        uses: msys2/setup-msys2@v2
-        with:
-          msystem: MINGW64
-          update: false
-          install: mingw-w64-x86_64-gcc make file
-
-      - name: Build static x64 dump
-        run: |
-          make win-x64 WIN_CC_X64=gcc
-          file build/x64/ps5greenapple-dump.exe
-
-      - name: Upload Windows artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: windows-host
-          path: build/x64/ps5greenapple-dump.exe
-
   release:
     name: Publish release
     if: startsWith(github.ref, 'refs/tags/')
     # download-artifact@v4 only snapshots artifacts that already exist when it
-    # runs, so the publish job MUST wait for every port job - starting earlier
-    # silently drops the slower builds (Windows) from the release. This bug
-    # shipped in the v1.1.0 run; windows-host was also missing from `needs`.
-    needs: [linux-host, macos-sim, ps5-elf, windows-host]
+    # runs, so the publish job MUST wait for EVERY port job - starting earlier
+    # silently drops the slower builds from the release (the v1.1.0 lesson).
+    needs: [linux-host, linux-arm64, macos-sim, macos-sim-intel, macos-universal,
+            windows-dump-x64, windows-dump-x86, windows-sim-x64, windows-sim-x86,
+            ps5-elf]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
@@ -175,20 +337,45 @@ jobs:
 
       - name: Prepare release assets
         run: |
-          mkdir -p final shots
-          # Rename per port so the flat release asset list stays unambiguous
-          # (basename matching - artifact layout depth is not guaranteed), and
-          # collapse the 21 screenshots into one zip instead of loose PNGs.
+          mkdir -p final shots sim64 sim86
+          # Rename per port so the flat release asset list stays unambiguous.
+          # Windows SDL sims ship as exe+dll zips (the DLL must sit next to
+          # the exe, so a zip beats two loose assets named SDL2.dll).
           while IFS= read -r f; do
+            rel="${f#dist/}"
+            art="${rel%%/*}"
             base=$(basename "$f")
-            case "$base" in
-              ps5greenapple-dump)     cp "$f" final/ps5greenapple-dump-linux-x64 ;;
-              ps5greenapple-sim)      cp "$f" final/ps5greenapple-sim-macos-arm64 ;;
-              ps5greenapple-dump.exe) cp "$f" final/ps5greenapple-dump-win-x64.exe ;;
-              ps5greenapple.elf)      cp "$f" final/ps5greenapple.elf ;;
-              *.png)                  cp "$f" shots/ ;;
+            case "$art" in
+              linux-host)
+                case "$base" in
+                  ps5greenapple-dump) cp "$f" final/ps5greenapple-dump-linux-x64 ;;
+                  *.png)              cp "$f" shots/ ;;
+                esac ;;
+              linux-arm64)
+                case "$base" in
+                  ps5greenapple-dump-arm64)      cp "$f" final/ps5greenapple-dump-linux-arm64 ;;
+                  ps5greenapple-sim-linux-arm64) cp "$f" final/ps5greenapple-sim-linux-arm64 ;;
+                esac ;;
+              macos-sim-arm64)     cp "$f" final/ps5greenapple-sim-macos-arm64 ;;
+              macos-sim-x64)       cp "$f" final/ps5greenapple-sim-macos-x64 ;;
+              macos-sim-universal) cp "$f" final/ps5greenapple-sim-macos-universal ;;
+              windows-dump-x64)    cp "$f" final/ps5greenapple-dump-win-x64.exe ;;
+              windows-dump-x86)    cp "$f" final/ps5greenapple-dump-win-x86.exe ;;
+              windows-sim-x64)
+                case "$base" in
+                  *.dll) cp "$f" sim64/SDL2.dll ;;
+                  *)     cp "$f" sim64/ps5greenapple-sim-win-x64.exe ;;
+                esac ;;
+              windows-sim-x86)
+                case "$base" in
+                  *.dll) cp "$f" sim86/SDL2.dll ;;
+                  *)     cp "$f" sim86/ps5greenapple-sim-win-x86.exe ;;
+                esac ;;
+              ps5-elf)             cp "$f" final/ps5greenapple.elf ;;
             esac
           done < <(find dist -type f)
+          zip -qj final/ps5greenapple-sim-win-x64.zip sim64/SDL2.dll sim64/ps5greenapple-sim-win-x64.exe
+          zip -qj final/ps5greenapple-sim-win-x86.zip sim86/SDL2.dll sim86/ps5greenapple-sim-win-x86.exe
           zip -qj "final/ps5greenapple-screenshots-${GITHUB_REF_NAME}.zip" shots/*.png
           (cd final && sha256sum $(ls) > SHA256SUMS.txt)
           ls -l final

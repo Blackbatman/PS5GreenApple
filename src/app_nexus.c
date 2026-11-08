@@ -1,6 +1,15 @@
 /* app_nexus.c – NEXUS OS Selection Hub
  * Mass Effect / Star Trek inspired command interface
  * Realistic-styled Apple, opening Windows, and layered ice-cream Linux icons
+ *
+ * v2.0.1 merged edition (two parallel implementation lines united):
+ *   page 0 - OS selector (honest roster: Windows 7/8.1/10/11 picker,
+ *            8-flavor Linux roster, persona handoff)   [the v2.0.0 line]
+ *   page 1 - Boot Manager: data-driven chain-load catalog with honest
+ *            per-OS status + desktop QEMU VM launcher  [the v1.1.0 line,
+ *            module: bootmgr.c/h, docs/BOOT-MANAGER.md]
+ *   page 2 - quick credits                                [the v1.1.0 line]
+ *   L1/R1 cycle pages; O/OPTIONS closes from the selector page only.
  */
 
 #include "apps.h"
@@ -10,6 +19,8 @@
 #include "ui.h"
 #include "desktop.h"
 #include "common.h"
+#include "theme.h"
+#include "bootmgr.h"
 #include <math.h>
 
 #ifndef M_PI
@@ -123,9 +134,25 @@ static int   S_linux_flavor = 0;
 static int   S_win_version  = 3;   /* 0=7 1=8.1 2=10 3=11 */
 static float S_melt         = 0.0f;
 static float S_time         = 0.0f;
+static int   S_page         = 0;   /* 0=selector 1=boot manager 2=credits */
+static int   S_bm_sel       = 0;
+static int   S_bm_scroll    = 0;
+static int   S_bm_detail    = -1;  /* index of open detail card, -1 = none */
+static int   S_cr_scroll    = 0;
+
+#define BM_PAGE_ID_BASE 9100
+#define BM_DETAIL_LAUNCH 9201
+#define BM_DETAIL_CLOSE  9202
 
 static void nexus_draw(Win *w);
 static void nexus_select_and_boot(void);
+static void page_bootmgr_draw(Win *w);
+static void bm_detail_draw(Win *w, int idx);
+
+int nexus_handles_circle(void)
+{
+    return S_page != 0;
+}
 
 void app_nexus_open(void)
 {
@@ -139,22 +166,46 @@ void app_nexus_open(void)
     desktop_toast("NEXUS Core Hub online");
 }
 
-static void nexus_draw(Win *w)
+/* simple word-wrap into `max_lines` lines that fit `max_w` px */
+static int wrap_text(const char *text, int font, int size, int max_w,
+                     char lines[][160], int max_lines)
 {
-    S_time += 0.016f;
+    char buf[512];
+    int n = 0;
+    if (!text) return 0;
+    psa_strcpy(buf, sizeof(buf), text);
 
+    char *p = buf;
+    while (*p && n < max_lines) {
+        size_t best = 0;
+        size_t len = strlen(p);
+        for (size_t k = 1; k <= len; k++) {
+            char save = p[k];
+            p[k] = '\0';
+            if (font_text_w(font, p, size) <= max_w) best = k;
+            p[k] = save;
+            if (font_text_w(font, p, size) > max_w && best) break;
+        }
+        if (best == 0) {                     /* single word too long: hard cut */
+            best = len;
+        }
+        size_t out = best < sizeof(lines[0]) - 1 ? best : sizeof(lines[0]) - 1;
+        memcpy(lines[n], p, out);
+        lines[n][out] = '\0';
+        /* trim trailing space, advance past it */
+        while (out > 0 && lines[n][out - 1] == ' ') { lines[n][out - 1] = '\0'; out--; }
+        p += best;
+        while (*p == ' ') p++;
+        n++;
+    }
+    return n;
+}
+
+/* ---------------- Page 0: OS selector (honest roster) ---------------- */
+
+static void page_selector_draw(Win *w)
+{
     int x = w->x, y = w->y, ww = w->w, hh = w->h;
-
-    gfx_vgrad(x, y, ww, hh, RGB(6, 10, 18), RGB(12, 18, 32));
-    gfx_round_rect_outline(x + 8, y + 8, ww - 16, hh - 16, 12, 2, RGBA(0, 200, 255, 60));
-
-    /* header */
-    gfx_round_rect(x + 20, y + 18, ww - 40, 48, 8, RGBA(10, 20, 40, 220));
-    font_draw(FONT_BOLD, "NEXUS  //  OS SELECTION HUB", x + 40, y + 32, 22, RGB(0, 230, 255));
-    font_draw(FONT_UI, "THEME PERSONA PICKER - NO OS BOOTS FROM HERE",
-              x + 520, y + 34, 16, RGB(255, 170, 90));
-    font_draw(FONT_UI, "STATUS: STANDBY  |  LINK: SECURE",
-              x + ww - 460, y + 34, 16, RGB(160, 200, 220));
 
     int cx = x + ww / 2;
     int cy = y + hh / 2 - 20;
@@ -231,12 +282,7 @@ static void nexus_draw(Win *w)
     if (ui_pressed(9001))
         nexus_select_and_boot();
 
-    /* bottom data stream */
-    gfx_round_rect(x + 20, y + hh - 70, ww - 40, 42, 8, RGBA(8, 16, 30, 230));
-    font_draw(FONT_MONO, "DATA STREAM // KERNEL_NEXUS v3.7.1 | MEM_SCAN OK | SIMULATION LAYER ACTIVE | REAL BOOT CREDITS IN README",
-              x + 40, y + hh - 52, 15, RGB(80, 180, 200));
-
-    /* navigation */
+    /* selector navigation (L1/R1 pages are handled at top level) */
     if (in_clicked(BTN_LEFT))  S_selected = (S_selected + 2) % 3;
     if (in_clicked(BTN_RIGHT)) S_selected = (S_selected + 1) % 3;
     if (S_selected == 1) {
@@ -247,8 +293,266 @@ static void nexus_draw(Win *w)
         if (in_clicked(BTN_UP))   S_linux_flavor = (S_linux_flavor + NUM_ICE_FLAVORS - 1) % NUM_ICE_FLAVORS;
         if (in_clicked(BTN_DOWN)) S_linux_flavor = (S_linux_flavor + 1) % NUM_ICE_FLAVORS;
     }
+}
+
+/* ---------------- Page 1: Boot Manager (v1.1.0 line) ---------------- */
+
+static void page_bootmgr_draw(Win *w)
+{
+    int x = w->x + 40;
+    int ww = w->w - 80;
+    int y = w->y + 96;
+    int row_h = 72;
+    int visible = (w->h - 96 - 90) / row_h;
+    if (visible < 3) visible = 3;
+
+    const int n = g_boot_entry_count;
+    if (S_bm_sel >= n) S_bm_sel = n - 1;
+    if (S_bm_sel < 0)  S_bm_sel = 0;
+    if (S_bm_sel < S_bm_scroll) S_bm_scroll = S_bm_sel;
+    if (S_bm_sel >= S_bm_scroll + visible) S_bm_scroll = S_bm_sel - visible + 1;
+
+    font_draw(FONT_BOLD, "CHAIN-LOAD CATALOG", x, w->y + 74, 17, RGB(0, 230, 255));
+    font_draw(FONT_UI, "PS5: what is actually possible today - DESKTOP: press X on an entry to launch its VM",
+              x + 260, w->y + 76, 14, RGB(140, 170, 200));
+
+    for (int row = 0; row < visible; row++) {
+        int idx = S_bm_scroll + row;
+        if (idx >= n) break;
+        const BMEntry *e = &g_boot_entries[idx];
+
+        int ry = y + row * row_h;
+        int sel = (idx == S_bm_sel && S_bm_detail < 0);
+
+        if (sel)
+            gfx_round_rect(x, ry, ww, row_h - 6, 10, RGBA(0, 120, 200, 70));
+        else
+            gfx_round_rect(x, ry, ww, row_h - 6, 10, RGBA(20, 30, 50, 120));
+
+        ui_add_hotspot(BM_PAGE_ID_BASE + idx, x, ry, ww, row_h - 6, e->name);
+        if (ui_pressed(BM_PAGE_ID_BASE + idx)) {
+            S_bm_sel = idx;
+            S_bm_detail = idx;
+        }
+
+        /* kind chip */
+        uint32_t chip = e->kind == BM_MACOS ? RGB(70, 170, 90)
+                      : e->kind == BM_WINDOWS ? RGB(40, 120, 200)
+                      : RGB(190, 140, 50);
+        gfx_round_rect(x + 12, ry + 10, 92, 22, 6, chip);
+        font_draw(FONT_BOLD,
+                  e->kind == BM_MACOS ? "MACOS" : e->kind == BM_WINDOWS ? "WIN" : "LINUX",
+                  x + 22, ry + 14, 14, RGB(255, 255, 255));
+
+        font_draw(FONT_BOLD, e->name, x + 120, ry + 8, 17,
+                  sel ? RGB(255, 255, 255) : RGB(190, 215, 240));
+        font_draw(FONT_UI, e->family, x + 120 + font_text_w(FONT_BOLD, e->name, 17) + 14,
+                  ry + 11, 13, RGB(120, 150, 185));
+
+        char status[160];
+        psa_snprintf(status, sizeof(status), "PS5: %s", e->ps5_status);
+        font_draw(FONT_MONO, status, x + 120, ry + 30, 13,
+                  strstr(e->ps5_status, "NOT BOOTABLE") ? RGB(235, 130, 120)
+                  : strstr(e->ps5_status, "RUNS") || strstr(e->ps5_status, "BARE METAL")
+                                             ? RGB(140, 230, 150)
+                                             : RGB(230, 200, 140));
+        font_draw(FONT_UI, e->desktop_hint, x + 120, ry + 50, 13, RGB(140, 170, 200));
+    }
+
+    /* scrollbar */
+    if (n > visible) {
+        int sh = visible * row_h;
+        int thumb = sh * visible / n;
+        int ty = y + (sh - thumb) * S_bm_scroll / (n - visible);
+        gfx_round_rect(x + ww + 6, y, 8, sh, 4, RGBA(255, 255, 255, 24));
+        gfx_round_rect(x + ww + 6, ty, 8, thumb, 4, RGBA(255, 255, 255, 90));
+    }
+
+    /* page footer (page 1 only - the generic data stream is skipped here) */
+    gfx_round_rect(w->x + 20, w->y + w->h - 70, w->w - 40, 42, 8, RGBA(8, 16, 30, 230));
+    font_draw(FONT_MONO,
+              "X: DETAILS / LAUNCH   L1-R1: PAGES   O: BACK   "
+              "CREDITS: rodri0x/ps5-hackintosh | ps5-linux | OSX-KVM",
+              w->x + 40, w->y + w->h - 56, 15, RGB(80, 180, 200));
+
+    /* navigation */
+    if (S_bm_detail < 0) {
+        if (in_clicked(BTN_UP))   S_bm_sel--;
+        if (in_clicked(BTN_DOWN)) S_bm_sel++;
+        if (in_clicked(BTN_CROSS)) S_bm_detail = S_bm_sel;
+        if (in_clicked(BTN_CIRCLE)) S_page = 0;
+    } else {
+        bm_detail_draw(w, S_bm_detail);
+    }
+}
+
+static void bm_detail_draw(Win *w, int idx)
+{
+    const BMEntry *e = &g_boot_entries[idx];
+    int px = w->x + 120, py = w->y + 90;
+    int pw = w->w - 240, ph = w->h - 190;
+
+    gfx_rect(w->x, w->y, w->w, w->h, RGBA(0, 0, 0, 150));
+    gfx_round_rect(px, py, pw, ph, 14, RGB(14, 22, 38));
+    gfx_round_rect_outline(px, py, pw, ph, 14, 2, RGB(0, 200, 255));
+
+    font_draw(FONT_BOLD, e->name, px + 30, py + 24, 22, RGB(255, 255, 255));
+    font_draw(FONT_UI, e->family, px + 30, py + 52, 15, RGB(140, 170, 200));
+
+    char status[200];
+    psa_snprintf(status, sizeof(status), "PS5 STATUS: %s", e->ps5_status);
+    font_draw(FONT_MONO, status, px + 30, py + 84, 15,
+              strstr(e->ps5_status, "NOT BOOTABLE") ? RGB(235, 130, 120)
+              : RGB(140, 230, 150));
+
+    char lines[4][160];
+    int nl = wrap_text(e->ps5_route, FONT_UI, 15, pw - 60, lines, 4);
+    font_draw(FONT_BOLD, "HOW PEOPLE ACTUALLY RUN IT", px + 30, py + 118, 14, RGB(0, 200, 255));
+    for (int i = 0; i < nl; i++)
+        font_draw(FONT_UI, lines[i], px + 30, py + 140 + i * 20, 15, RGB(190, 210, 230));
+
+    int yy = py + 140 + nl * 20 + 14;
+    font_draw(FONT_BOLD, "DESKTOP PORT", px + 30, yy, 14, RGB(0, 200, 255));
+    yy += 22;
+    font_draw(FONT_UI, e->desktop_hint, px + 30, yy, 15, RGB(190, 210, 230));
+    yy += 30;
+
+    if (e->iso) {
+        char iso[640], qemu[900];
+        if (bm_iso_path(idx, iso, (int)sizeof(iso)) == 0) {
+            char ilines[2][160];
+            int inl = wrap_text(iso, FONT_MONO, 13, pw - 60, ilines, 2);
+            font_draw(FONT_BOLD, "PLACE YOUR ISO AT", px + 30, yy, 14, RGB(0, 200, 255));
+            yy += 20;
+            for (int i = 0; i < inl; i++)
+                font_draw(FONT_MONO, ilines[i], px + 30, yy + i * 18, 13, RGB(255, 220, 140));
+            yy += inl * 18 + 12;
+        }
+        if (bm_can_launch(idx)) {
+            bm_qemu_preview(idx, qemu, (int)sizeof(qemu));
+            char qlines[3][160];
+            int qnl = wrap_text(qemu, FONT_MONO, 13, pw - 60, qlines, 3);
+            for (int i = 0; i < qnl; i++)
+                font_draw(FONT_MONO, qlines[i], px + 30, yy + i * 18, 13, RGB(150, 200, 220));
+            yy += qnl * 18 + 14;
+
+            if (ui_button(BM_DETAIL_LAUNCH, px + 30, yy, 260, 48, "LAUNCH VM", 1)) { }
+            if (ui_pressed(BM_DETAIL_LAUNCH)) {
+                char err[512];
+                if (bm_launch(idx, err, (int)sizeof(err)) == 0) {
+                    desktop_toast("QEMU launch handed to the OS - VM window should open");
+                    S_bm_detail = -1;
+                } else {
+                    desktop_toast("Launch failed: %s", err);
+                }
+            }
+            char bl[400];
+            psa_snprintf(bl, sizeof(bl),
+                         "Boots YOUR machine, inside a window - the PS5 is never involved");
+            font_draw(FONT_UI, bl, px + 310, yy + 14, 14, g_theme.text_dim);
+        } else {
+            font_draw(FONT_UI,
+                      "ISO not found (or no VM workflow) - see the path above",
+                      px + 30, yy, 14, g_theme.text_dim);
+        }
+    }
+
+    font_draw(FONT_UI, e->credit, px + 30, py + ph - 48, 14, RGB(150, 190, 220));
+
+    if (ui_button(BM_DETAIL_CLOSE, px + pw - 150, py + ph - 60, 120, 42, "CLOSE", 0)) { }
+    if (ui_pressed(BM_DETAIL_CLOSE)) S_bm_detail = -1;
+    if (in_clicked(BTN_CIRCLE)) S_bm_detail = -1;
+}
+
+/* ---------------- Page 2: quick credits (v1.1.0 line) ---------------- */
+
+static const char *S_nexus_credits[] = {
+    "FOUNDATION",
+    "  john-tornblom/ps5-payload-sdk + elfldr (GPL-3.0) - SDK + loader",
+    "  ps5-payload-dev/SDL + libsdl-org/SDL (Zlib) - window/input layer",
+    "  nothings/stb (public domain) - truetype glyphs, PNG output",
+    "JAILBREAK SCENE",
+    "  flatz/PS5-UMTX-Jailbreak (Unlicense) - the kernel exploit chain",
+    "  itsPLK/ps5-webkit-autoloader (GPL-3.0) - USB tile auto-load",
+    "INSPIRATION",
+    "  rodri0x/ps5-hackintosh (MIT) - bare-metal macOS 12 on PS5 Zen 2;",
+    "    the Boot Manager catalog + hardware facts come from its research",
+    "  ps5-linux/ps5-linux-loader + ps5-linux-image (GPL-3.0) - Linux on PS5",
+    "  kholia/OSX-KVM - macOS VMs on desktops   acidanthera/OpenCore (BSD-3)",
+    "DISTRIBUTIONS",
+    "  CachyOS - Nobara - Linux Mint - Omarchy (omacom/omarchy, MIT)",
+    "",
+    "Full annotated list: Credits app on the dock / CREDITS.md in the repo"
+};
+#define NEXUS_CREDITS_N ((int)(sizeof(S_nexus_credits) / sizeof(S_nexus_credits[0])))
+
+static void page_credits_draw(Win *w)
+{
+    int x = w->x + 60, y = w->y + 110;
+    int visible = (w->h - 200) / 34;
+    if (visible < 6) visible = 6;
+    if (visible > NEXUS_CREDITS_N) visible = NEXUS_CREDITS_N;   /* OOB guard (v1.1.0 latent bug) */
+    if (S_cr_scroll > NEXUS_CREDITS_N - visible) S_cr_scroll = NEXUS_CREDITS_N - visible;
+    if (S_cr_scroll < 0) S_cr_scroll = 0;
+
+    for (int i = 0; i < visible; i++) {
+        const char *s = S_nexus_credits[S_cr_scroll + i];
+        if (!s) break;
+        int is_head = s[0] != ' ' && s[0] != '\0';
+        font_draw(is_head ? FONT_BOLD : FONT_UI, s, x, y + i * 34, is_head ? 17 : 16,
+                  is_head ? RGB(0, 200, 255) : RGB(180, 205, 230));
+    }
+    if (in_clicked(BTN_DOWN)) S_cr_scroll++;
+    if (in_clicked(BTN_UP))   S_cr_scroll--;
+    if (in_clicked(BTN_CIRCLE)) S_page = 0;
+}
+
+/* ---------------- main draw + dispatch ---------------- */
+
+static void nexus_draw(Win *w)
+{
+    S_time += 0.016f;
+
+    int x = w->x, y = w->y, ww = w->w, hh = w->h;
+
+    gfx_vgrad(x, y, ww, hh, RGB(6, 10, 18), RGB(12, 18, 32));
+    gfx_round_rect_outline(x + 8, y + 8, ww - 16, hh - 16, 12, 2, RGBA(0, 200, 255, 60));
+
+    /* header */
+    gfx_round_rect(x + 20, y + 18, ww - 40, 48, 8, RGBA(10, 20, 40, 220));
+    font_draw(FONT_BOLD, "NEXUS  //  OS SELECTION HUB", x + 40, y + 32, 22, RGB(0, 230, 255));
+
+    static const char *page_names[] = { "OS SELECTOR", "BOOT MANAGER", "QUICK CREDITS" };
+    font_draw(FONT_UI, page_names[S_page], x + 520, y + 34, 16, RGB(255, 220, 120));
+    if (S_page == 0)
+        font_draw(FONT_UI, "THEME PERSONA PICKER - NO OS BOOTS FROM HERE",
+                  x + 700, y + 34, 16, RGB(255, 170, 90));
+    font_draw(FONT_UI, "STATUS: STANDBY  |  LINK: SECURE  |  L1/R1: PAGES",
+              x + ww - 520, y + 34, 16, RGB(160, 200, 220));
+
+    int prev_page = S_page;
+    switch (S_page) {
+    case 0:  page_selector_draw(w); break;
+    case 1:  page_bootmgr_draw(w);  break;
+    default: page_credits_draw(w);  break;
+    }
+
+    /* bottom data stream (page 1 draws its own richer footer) */
+    if (S_page != 1) {
+        gfx_round_rect(x + 20, y + hh - 70, ww - 40, 42, 8, RGBA(8, 16, 30, 230));
+        font_draw(FONT_MONO, "DATA STREAM // KERNEL_NEXUS v3.7.1 | MEM_SCAN OK | SIMULATION LAYER ACTIVE | REAL BOOT CREDITS IN README",
+                  x + 40, y + hh - 52, 15, RGB(80, 180, 200));
+    }
+
+    /* page switching */
+    if (in_clicked(BTN_L1)) { S_page = (S_page + 2) % 3; S_bm_detail = -1; }
+    if (in_clicked(BTN_R1)) { S_page = (S_page + 1) % 3; S_bm_detail = -1; }
+
+    /* close only when the click STARTED on the selector page - otherwise a
+     * circle press that returns from page 1/2 would also close the window */
     if (in_clicked(BTN_CIRCLE) || in_clicked(BTN_OPTIONS)) {
-        wm_close(WIN_NEXUS);
+        if (prev_page == 0)
+            wm_close(WIN_NEXUS);
     }
 }
 

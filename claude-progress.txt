@@ -105,3 +105,33 @@ Windows/wine - first item for the next agent session per AGENTS.md loop.
   docs/RELEASE_NOTES_${tag}.md. PUSH_GUIDE rewritten for the diverged
   remote. feature_list release-prep evidence updated. Tag will be re-pointed
   at the new tip and bundle + homebrew package rebuilt before handoff.
+
+[2026-11-08] merge-v2.0.1 | The two lines are one tree. User directed: merge
+  the parallel v1.1.0 line (origin) into a v2.0.1 release. git merge with
+  per-file resolution: kept ours' verified honest selector/sysinfo/fonts.S/
+  static Windows dumps + root harness; took theirs' bootmgr.c/h, app_credits.c
+  + dock mount, CREDITS.md, BOOT-MANAGER/PORTS docs, smoke-test.sh, SDL
+  windows targets, ci.yml union (8 push jobs); dropped theirs' duplicate
+  agent/ harness + committed dist/ binaries + dash-named homebrew script.
+  NEXUS restructured: our selector = page 0, their Boot Manager + quick
+  credits = pages 1/2, L1/R1 cycles, close-race fixed via prev_page guard.
+  TWO REAL BUGS fixed during integration: (1) desktop.c handle_global_keys
+  closed the top window on EVERY circle - returning from NEXUS inner pages
+  closed the hub (latent in v1.1.0 too); fixed with nexus_handles_circle()
+  consulted by the global key handler. (2) quick-credits page read past the
+  array when the window exceeded 16 rows (fastfetch ASCII garbage on shot
+  14h); row count clamped. Toolchain reinstalled from debs (sandbox
+  recycled; recipes for the next session): mingw-w64 = binutils+gcc-posix
+  + mingw-w64-{x86-64,i686}-dev + mingw-w64-common (the symlinks point into
+  share/mingw-w64/include!) into ~/.local/mingw-root; PS5 SDK zip ->
+  ~/.local/ps5-sdk; LLVM 18.1.8 -> ~/.local/llvm18 (+ libLLVM-18.so.18.1
+  symlink, + libclang-common-18-dev for builtin headers); cmake extracted
+  for the SDL CMake path. Gates: host 0-warn, win-x64/x86 0-warn (imports
+  KERNEL32+msvcrt only), init.sh 7/7, smoke-test.sh 7/0/1, 25 shots
+  (21+4 new: 14f catalog, 14g detail, 14h quick credits, 14i credits app)
+  all visually verified. PS5 ELF deterministic x2:
+  9d3b2fc94d55ed680647c816b140a9afd429ba2500448bfc6b8789d7550a81cf.
+  feature_list 23/23 passes. Release body = docs/RELEASE_NOTES_v2.0.1.md;
+  PUSH_GUIDE: fast-forward push (merge commit carries origin/main as
+  parent), then tag push runs the 10-job release matrix. Remaining honest
+  gaps: real-QEMU VM launch (needs user ISO), Windows exe runtime smoke.

@@ -2,6 +2,9 @@
 #include "common.h"
 #include <sys/stat.h>
 #include <sys/types.h>
+#if defined(_WIN32)
+#include <direct.h>            /* _mkdir */
+#endif
 
 InputState g_in;
 

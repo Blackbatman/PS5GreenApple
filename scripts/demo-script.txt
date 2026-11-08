@@ -3,10 +3,10 @@
 #   wait <ms> | press <btn> | move <x> <y> | sel <id> | type <text> | shot <name> | exit
 #
 # Hotspot ids: 1-9 menubar, 60+win close, 100+i dock (100 Finder, 101 Terminal,
-# 102 TextEdit, 103 Boot Camp, 104 NEXUS, 105 Settings, 106 About, 107 Trash),
-# 200+ finder sidebar, 230+i finder rows, 300+ terminal (304 input),
+# 102 TextEdit, 103 Boot Camp, 104 NEXUS, 105 Credits, 106 Settings, 107 About,
+# 108 Trash), 200+ finder sidebar, 230+i finder rows, 300+ terminal (304 input),
 # 400+ textedit, 500+ about (500 System Report, 502 Telemetry),
-# 600+ settings, 700+ bootcamp, 800+ osk (903 = Enter).
+# 600+ settings, 700+ bootcamp, 800+ osk (903 = Enter), 9100+ bootmgr rows.
 
 # ---- 1. boot animation (logo fade + ktty-style verbose log) ----
 wait 900
@@ -103,7 +103,7 @@ press circle
 wait 200
 
 # ---- 12. About ----
-sel 106
+sel 107
 wait 150
 press cross
 wait 500
@@ -119,7 +119,7 @@ press circle
 wait 200
 
 # ---- 14. Settings ----
-sel 105
+sel 106
 wait 150
 press cross
 wait 500
@@ -164,6 +164,25 @@ press down
 wait 300
 shot 14d-nexus-linux
 
+# ---- 14f. NEXUS Boot Manager page - honest chain-load catalog (v1.1.0 merge) ----
+press r1
+wait 300
+shot 14f-nexus-bootmgr
+
+# ---- 14g. Boot Manager detail card (macOS entry: bare-metal route) ----
+press cross
+wait 300
+shot 14g-nexus-bootmgr-detail
+press circle
+wait 200
+
+# ---- 14h. NEXUS quick credits page ----
+press r1
+wait 300
+shot 14h-nexus-quick-credits
+press circle
+wait 200
+
 # ---- 14e. INITIATE Omarchy: splash persona + honest toast ----
 sel 9001
 wait 100
@@ -180,6 +199,17 @@ sel 704
 wait 100
 press cross
 wait 300
+
+# ---- close Boot Camp back to the desktop ----
+press circle
+wait 200
+
+# ---- 14i. Credits app (dock, v1.1.0 merge) ----
+sel 105
+wait 150
+press cross
+wait 500
+shot 14i-credits
 press circle
 wait 200
 
