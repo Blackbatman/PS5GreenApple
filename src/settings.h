@@ -9,6 +9,9 @@ typedef struct Settings {
     int clock24;     /* 24h clock */
     int seconds;     /* show seconds */
     int fps;         /* fps overlay */
+    int theme_preview; /* NEXUS persona re-theme as COSMETIC feedback after
+                        * staging a boot intent (default off: staging is
+                        * information, not decoration - greapple-v2 Patch 2/5) */
 } Settings;
 
 extern Settings g_settings;

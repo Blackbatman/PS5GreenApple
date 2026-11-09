@@ -153,9 +153,13 @@ Build guides per platform: [`docs/PORTS.md`](docs/PORTS.md).
 |----------------------|---------------------|----------------------------------|
 | ![win-picker](screenshots/14c-nexus-windows.png) | ![linux-roster](screenshots/14d-nexus-linux.png) | ![persona](screenshots/14e-linux-persona.png) |
 
-| NEXUS Boot Manager | Boot Manager detail | Credits |
+| NEXUS Boot Manager | Boot Manager detail | Credits app |
 |--------------------|---------------------|----------|
-| ![bootmgr](screenshots/14f-nexus-bootmgr.png) | ![detail](screenshots/14g-nexus-bootmgr-detail.png) | ![credits](screenshots/14h-credits.png) |
+| ![bootmgr](screenshots/14f-nexus-bootmgr.png) | ![detail](screenshots/14g-nexus-bootmgr-detail.png) | ![credits](screenshots/14i-credits.png) |
+
+| Boot intent STAGED (v2.1) | Honest SIMULATED state (v2.1) | Boot Camp real volumes (v2.1) |
+|---------------------------|-------------------------------|-------------------------------|
+| ![staged](screenshots/nexus-stage-ok.png) | ![simulated](screenshots/nexus-stage-simulated.png) | ![volumes](screenshots/bootcamp-volumes.png) |
 
 All screenshots are real output: `make shots` runs the app headless and
 captures them from the actual framebuffer (see `scripts/demo-script.txt`).

@@ -105,4 +105,21 @@ void     video_present(void);
 int      video_should_close(void);
 void     video_shutdown(void);
 
+/* ---- real volume enumeration (greapple-v2 Patch 3, SM-05 "Boot Camp
+ * Volume Row"). Linux stage / host dump backend: parses lsblk. Bare PS5
+ * FW userland (no shell): lists the visible roots directly and flags the
+ * rows LIMITED. Rows feed Boot Camp; states map 1:1 to SM-05. ---- */
+typedef struct VolumeInfo {
+    char name[64];        /* block device basename, or root alias on FW  */
+    char fstype[32];      /* ext4, ntfs, apfs, ... ("" when unknown)     */
+    char label[64];
+    char size[16];        /* lsblk size string, e.g. "10G"               */
+    char mountpoint[128];
+    int  mounted;         /* mountpoint known                            */
+    int  internal_nvme;   /* the policy-locked internal SSD row          */
+    int  limited;         /* bare FW userland: no block info available   */
+} VolumeInfo;
+typedef void (*bootcamp_volume_cb)(const VolumeInfo *v, void *user);
+int backend_list_volumes(bootcamp_volume_cb cb, void *user);   /* returns row count */
+
 #endif /* COMMON_H */

@@ -1,7 +1,7 @@
 /* settings.c - tiny key=value ini persistence */
 #include "settings.h"
 
-Settings g_settings = { 0, 0, 0, 0, 0 };
+Settings g_settings = { 0, 0, 0, 0, 0, 0 };
 
 static void parse_line(char *line)
 {
@@ -15,6 +15,7 @@ static void parse_line(char *line)
     else if (!strcmp(k, "clock24"))   g_settings.clock24 = val;
     else if (!strcmp(k, "seconds"))   g_settings.seconds = val;
     else if (!strcmp(k, "fps"))       g_settings.fps = val;
+    else if (!strcmp(k, "theme_preview")) g_settings.theme_preview = val ? 1 : 0;
 }
 
 void settings_load(void)
@@ -47,6 +48,7 @@ void settings_save(void)
     fprintf(f, "clock24=%d\n", g_settings.clock24);
     fprintf(f, "seconds=%d\n", g_settings.seconds);
     fprintf(f, "fps=%d\n", g_settings.fps);
+    fprintf(f, "theme_preview=%d\n", g_settings.theme_preview);
     fclose(f);
 }
 

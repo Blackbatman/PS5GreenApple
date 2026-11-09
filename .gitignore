@@ -20,3 +20,7 @@ shots-theme/
 
 # local settings (see .env.example)
 .env
+
+# greapple-v2 runtime fixtures (created by make)
+preset-fixture/
+blocked-fixture/

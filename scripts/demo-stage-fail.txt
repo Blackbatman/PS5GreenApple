@@ -1,0 +1,43 @@
+# ---- Stage A failure shot (greapple-v2 Patch 6): the same app, but the shared
+# data dir is unwritable - `make shots` runs this with
+#   NEXUS_DATA_DIR=./blocked-fixture
+# where blocked-fixture is a regular FILE, so every mkdir inside fails with
+# ENOTDIR and the hub must surface STAGE FAILED instead of pretending.
+wait 900
+wait 4000          # let the boot animation finish before touching the dock
+
+# ---- desktop, straight into the NEXUS hub ----
+move 654 1000
+sel 104
+wait 150
+press cross
+wait 600
+shot fail-setup-hub-open
+
+# ---- select Linux -> Omarchy (7 downs from Ubuntu) ----
+press right
+wait 300
+press right
+wait 300
+press down
+wait 80
+press down
+wait 80
+press down
+wait 80
+press down
+wait 80
+press down
+wait 80
+press down
+wait 80
+press down
+wait 200
+
+# ---- STAGE -> the write fails -> STAGE FAILED status line ----
+sel 9001
+wait 100
+press cross
+wait 500
+shot nexus-stage-fail
+exit

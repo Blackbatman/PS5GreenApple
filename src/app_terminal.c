@@ -9,6 +9,7 @@
 #include "desktop.h"
 #include "sysinfo.h"
 #include "common.h"
+#include "nexus_boot.h"
 
 #define TERM_ROWS 28
 #define TERM_COLS 96
@@ -122,6 +123,29 @@ static void term_hackintosh_note(void)
     term_push_line("");
 }
 
+/* greapple-v2 Patch 4: show the staged boot intent + WHY the last
+ * Linux-stage run did (or did not) boot - straight from the selector's
+ * own boot-log.txt, so a dead console still tells the truth. */
+static void term_nexus_status(void)
+{
+    char sum[128];
+    nexus_status_summary(nexus_data_dir(), sum, sizeof(sum));
+    term_push_line("staged intent: ");
+    term_push_line(sum);
+    char log[1024];
+    if (nexus_read_last_status(nexus_data_dir(), log, sizeof(log)) == 0) {
+        term_push_line("last Linux-stage decisions (boot-log.txt):");
+        /* push each line of the tail individually */
+        char *save = NULL;
+        for (char *ln = strtok_r(log, "\n", &save); ln;
+             ln = strtok_r(NULL, "\n", &save))
+            term_push_line(ln);
+    } else {
+        term_push_line("no boot-log yet - the NEXUS Linux stage has not run");
+    }
+    term_push_line("");
+}
+
 /* returns 1 if the command was handled locally (no popen) */
 static int term_builtin(const char *cmd)
 {
@@ -131,6 +155,7 @@ static int term_builtin(const char *cmd)
         term_push_line("  help          this text");
         term_push_line("  fastfetch     system summary with apple art (alias: neofetch)");
         term_push_line("  hackintosh    notes on real bare-metal macOS on PS5");
+        term_push_line("  nexus-status  staged boot intent + Linux-stage log");
         term_push_line("  uptime        session uptime");
         term_push_line("  clear         clear the scrollback");
         term_push_line("Everything else runs through sh via popen().");
@@ -140,6 +165,7 @@ static int term_builtin(const char *cmd)
     if (!strncmp(cmd, "fastfetch", 9) && (!cmd[9] || cmd[9] == ' ')) { term_fastfetch(); return 1; }
     if (!strncmp(cmd, "neofetch", 8) && (!cmd[8] || cmd[8] == ' ')) { term_fastfetch(); return 1; }
     if (!strncmp(cmd, "hackintosh", 10) && (!cmd[10] || cmd[10] == ' ')) { term_hackintosh_note(); return 1; }
+    if (!strncmp(cmd, "nexus-status", 12) && (!cmd[12] || cmd[12] == ' ')) { term_nexus_status(); return 1; }
     if (!strncmp(cmd, "uptime", 6) && (!cmd[6] || cmd[6] == ' ')) {
         char up[32];
         term_push_line(sysinfo_uptime_str(up, sizeof(up)));

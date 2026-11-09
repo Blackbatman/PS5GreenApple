@@ -14,7 +14,7 @@ static void settings_draw(Win *w);
 void app_settings_open(void)
 {
     if (!wm_find(WIN_SETTINGS))
-        wm_open(WIN_SETTINGS, "System Settings", CHROME_MAC, 470, 130, 980, 700, settings_draw);
+        wm_open(WIN_SETTINGS, "System Settings", CHROME_MAC, 470, 90, 980, 820, settings_draw);
     else
         wm_raise(wm_find(WIN_SETTINGS));
 }
@@ -64,6 +64,32 @@ static void settings_draw(Win *w)
     yy += 56;
     toggle_row(w, 604, "FPS Overlay", g_settings.fps ? "On" : "Off", &yy);
     if (ui_pressed(604)) { g_settings.fps ^= 1; settings_save(); }
+
+    /* ---- NEXUS boot stage (greapple-v2 Patch 5): the static truth
+     * table. Same vocabulary as the NEXUS-OS docs; no feature may claim
+     * more than this. staged is not booted. ---- */
+    font_draw(FONT_BOLD, "NEXUS Boot Stage", w->x + 32, yy + 14, 22, g_theme.text_bright);
+    yy += 56;
+    {
+        static const char *truth[] = {
+            "macOS    PROVEN    bare metal upstream, FW 13.42",
+            "Linux    READY     chain L kexec (ps5-linux-loader)",
+            "Windows  RESEARCH  no public boot chain yet",
+            "audio / WiFi / BT / power  RESEARCH"
+        };
+        for (int i = 0; i < 4; i++) {
+            font_draw(FONT_MONO, truth[i], w->x + 48, yy + 8, 16,
+                      i < 3 ? (i == 0 ? RGB(140, 230, 150)
+                              : i == 1 ? RGB(120, 200, 240)
+                                       : RGB(230, 200, 140))
+                            : g_theme.text_dim);
+            yy += 30;
+        }
+    }
+    yy += 8;
+    toggle_row(w, 605, "Theme preview (cosmetic only)",
+               g_settings.theme_preview ? "On" : "Off", &yy);
+    if (ui_pressed(605)) { g_settings.theme_preview ^= 1; settings_save(); }
 
     char p[128];
     psa_snprintf(p, sizeof(p), "Settings persist to %s/settings.ini", PSA_DATA_DIR);

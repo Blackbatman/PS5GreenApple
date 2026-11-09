@@ -21,6 +21,8 @@
 #include "common.h"
 #include "theme.h"
 #include "bootmgr.h"
+#include "nexus_boot.h"
+#include "settings.h"
 #include <math.h>
 
 #ifndef M_PI
@@ -145,9 +147,19 @@ static int   S_cr_scroll    = 0;
 #define BM_DETAIL_CLOSE  9202
 
 static void nexus_draw(Win *w);
-static void nexus_select_and_boot(void);
+static void nexus_confirm_selection(void);
+static void nexus_stage_status_refresh(void);
 static void page_bootmgr_draw(Win *w);
 static void bm_detail_draw(Win *w, int idx);
+
+/* ---- Stage A status (SM-01 "Boot Intent Contract", greapple-v2 Patch 2).
+ * One status line in the spec vocabulary (STAGED / SIMULATED / STAGE
+ * FAILED) plus one detail line; initialized from the currently staged
+ * intent so the hub always tells the truth about what will happen on the
+ * next Linux-stage run - including how old a stale intent is (F-C). ---- */
+static char S_stage_status[96];
+static char S_stage_detail[192];
+static int  S_stage_kind = 0;    /* 0 none, 1 staged, 2 simulated, 3 failed */
 
 int nexus_handles_circle(void)
 {
@@ -163,7 +175,33 @@ void app_nexus_open(void)
         wm_raise(wm_find(WIN_NEXUS));
     }
     S_time = 0.0f;
+    nexus_stage_status_refresh();
     desktop_toast("NEXUS Core Hub online");
+}
+
+static void nexus_stage_status_refresh(void)
+{
+    NexusStaged st;
+    char err[128];
+    int rc = nexus_read_staged(nexus_data_dir(), &st, err, sizeof(err));
+    S_stage_kind = 0;
+    S_stage_status[0] = '\0';
+    S_stage_detail[0] = '\0';
+    if (rc == 0 && st.present) {
+        char sum[96];
+        nexus_status_summary(nexus_data_dir(), sum, sizeof(sum));
+        if (!st.version_ok || !st.target_ok || !st.flavor_ok) {
+            S_stage_kind = 3;
+            psa_strcpy(S_stage_status, sizeof(S_stage_status),
+                       "IGNORED INTENT \xc2\xb7 the selector will refuse it");
+            psa_strcpy(S_stage_detail, sizeof(S_stage_detail), sum);
+        } else {
+            S_stage_kind = 1;
+            psa_strcpy(S_stage_status, sizeof(S_stage_status),
+                       "STAGED \xc2\xb7 will boot on next Linux-stage run");
+            psa_strcpy(S_stage_detail, sizeof(S_stage_detail), sum);
+        }
+    }
 }
 
 /* simple word-wrap into `max_lines` lines that fit `max_w` px */
@@ -271,16 +309,29 @@ static void page_selector_draw(Win *w)
                   cx + spacing - 90, cy + 165, 14, RGB(120, 180, 200));
     }
 
-    /* INITIATE button */
+    /* STAGE button - stages the boot intent; it never boots, re-themes,
+     * or closes anything by itself (SM-01: no writer ever boots). */
     int btn_x = cx - 140, btn_y = cy + 280, btn_w = 280, btn_h = 56;
-    ui_add_hotspot(9001, btn_x, btn_y, btn_w, btn_h, "Initiate");
+    ui_add_hotspot(9001, btn_x, btn_y, btn_w, btn_h, "Stage");
     int sel = (ui_sel_id() == 9001);
     gfx_round_rect(btn_x, btn_y, btn_w, btn_h, 10, sel ? RGB(0, 160, 220) : RGB(0, 100, 160));
     gfx_round_rect_outline(btn_x, btn_y, btn_w, btn_h, 10, 2, RGB(0, 220, 255));
-    font_draw(FONT_BOLD, "INITIATE ENVIRONMENT", btn_x + 35, btn_y + 18, 20, RGB(255, 255, 255));
+    font_draw(FONT_BOLD, "STAGE FOR NEXT BOOT", btn_x + 32, btn_y + 18, 20, RGB(255, 255, 255));
 
     if (ui_pressed(9001))
-        nexus_select_and_boot();
+        nexus_confirm_selection();
+
+    /* Stage A status: exactly one honest line under the confirmed card
+     * (greapple-v2 Patch 2). staged is not booted - ever - from here. */
+    if (S_stage_status[0]) {
+        uint32_t sc = S_stage_kind == 1 ? RGB(120, 230, 150)
+                    : S_stage_kind == 2 ? RGB(235, 200, 120)
+                                        : RGB(235, 130, 120);
+        font_draw(FONT_BOLD, S_stage_status, btn_x - 120, btn_y + btn_h + 26, 18, sc);
+        if (S_stage_detail[0])
+            font_draw(FONT_UI, S_stage_detail, btn_x - 120, btn_y + btn_h + 52, 15,
+                      RGB(140, 170, 200));
+    }
 
     /* selector navigation (L1/R1 pages are handled at top level) */
     if (in_clicked(BTN_LEFT))  S_selected = (S_selected + 2) % 3;
@@ -525,7 +576,7 @@ static void nexus_draw(Win *w)
     static const char *page_names[] = { "OS SELECTOR", "BOOT MANAGER", "QUICK CREDITS" };
     font_draw(FONT_UI, page_names[S_page], x + 520, y + 34, 16, RGB(255, 220, 120));
     if (S_page == 0)
-        font_draw(FONT_UI, "THEME PERSONA PICKER - NO OS BOOTS FROM HERE",
+        font_draw(FONT_UI, "STAGES A BOOT INTENT - THE LINUX STAGE BOOTS IT",
                   x + 700, y + 34, 16, RGB(255, 170, 90));
     font_draw(FONT_UI, "STATUS: STANDBY  |  LINK: SECURE  |  L1/R1: PAGES",
               x + ww - 520, y + 34, 16, RGB(160, 200, 220));
@@ -539,9 +590,13 @@ static void nexus_draw(Win *w)
 
     /* bottom data stream (page 1 draws its own richer footer) */
     if (S_page != 1) {
+        char intent[96];
+        nexus_status_summary(nexus_data_dir(), intent, sizeof(intent));
         gfx_round_rect(x + 20, y + hh - 70, ww - 40, 42, 8, RGBA(8, 16, 30, 230));
-        font_draw(FONT_MONO, "DATA STREAM // KERNEL_NEXUS v3.7.1 | MEM_SCAN OK | SIMULATION LAYER ACTIVE | REAL BOOT CREDITS IN README",
-                  x + 40, y + hh - 52, 15, RGB(80, 180, 200));
+        font_draw(FONT_MONO, "BOOT INTENT // ", x + 40, y + hh - 52, 15, RGB(80, 180, 200));
+        font_draw(FONT_MONO, intent,
+                  x + 40 + font_text_w(FONT_MONO, "BOOT INTENT // ", 15),
+                  y + hh - 52, 15, RGB(160, 220, 180));
     }
 
     /* page switching */
@@ -556,26 +611,66 @@ static void nexus_draw(Win *w)
     }
 }
 
-static void nexus_select_and_boot(void)
+/* The old instant re-theme, kept as pure cosmetic feedback behind
+ * Settings -> "Theme preview (cosmetic only)" (greapple-v2 Patch 2):
+ * delight preserved, honesty preserved - a persona is canvas state and
+ * never a claim that anything boots. */
+static void nexus_apply_persona_cosmetic(void)
 {
     switch (S_selected) {
     case 0:
         desktop_set_os_target(OS_TARGET_MACOS);
-        desktop_toast("NEXUS \u2192 macOS Aqua Slate online (persona)");
+        desktop_toast("Theme preview: macOS Aqua Slate (cosmetic only)");
         break;
-    case 1: {
+    case 1:
         desktop_set_windows_version(S_win_version);
         desktop_set_os_target(OS_TARGET_WINDOWS);
-        desktop_toast("NEXUS \u2192 %s Fluent persona online (theme only)",
+        desktop_toast("Theme preview: %s Fluent (cosmetic only)",
                       desktop_windows_version_name(S_win_version));
         break;
-    }
     case 2:
         desktop_set_linux_persona(S_linux_flavor);
         desktop_set_os_target(OS_TARGET_LINUX);
-        desktop_toast("NEXUS \u2192 %s environment online (persona)",
+        desktop_toast("Theme preview: %s canvas (cosmetic only)",
                       desktop_linux_persona_name(S_linux_flavor));
         break;
     }
-    wm_close(WIN_NEXUS);
+}
+
+/* Stage A confirm (SM-01): write the boot intent, show exactly one of the
+ * spec status lines. The hub window stays open so the status is actually
+ * read; nothing boots here, ever. */
+static void nexus_confirm_selection(void)
+{
+    const char *target = NULL;
+    const char *flavor = NULL;
+    char slug[16];
+    switch (S_selected) {
+    case 0:  target = "macos";   break;
+    case 1:  target = "windows"; break;
+    default:
+        target = "linux";
+        psa_strcpy(slug, sizeof(slug), nexus_flavor_slug(S_linux_flavor));
+        flavor = slug;
+        break;
+    }
+
+    char status[96], detail[192];
+    int rc = nexus_stage_guarded(target, flavor, status, sizeof(status),
+                                 detail, sizeof(detail));
+    psa_strcpy(S_stage_status, sizeof(S_stage_status), status);
+    psa_strcpy(S_stage_detail, sizeof(S_stage_detail), detail);
+    S_stage_kind = (rc == 0) ? 1 : (rc == 1) ? 2 : 3;
+
+    if (rc == 0)
+        desktop_toast("STAGED: %s%s%s - the Linux stage dispatches it",
+                      target, flavor ? ":" : "", flavor ? flavor : "");
+    else if (rc == 1)
+        desktop_toast("SIMULATED: %s has no PS5 kernel staged", flavor);
+    else
+        desktop_toast("STAGE FAILED: %s", detail);
+
+    /* pure cosmetic feedback, only if the user asked for it in Settings */
+    if (g_settings.theme_preview)
+        nexus_apply_persona_cosmetic();
 }

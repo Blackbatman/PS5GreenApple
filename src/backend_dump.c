@@ -15,6 +15,7 @@
 #include "gfx.h"
 #include "osk.h"
 #include "ui.h"
+#include "nexus_boot.h"
 #define STB_IMAGE_WRITE_IMPLEMENTATION
 #include "stb_image_write.h"
 #include <time.h>
@@ -246,3 +247,11 @@ void video_present(void) { /* framebuffer kept in memory; PNG via shot */ }
 int video_should_close(void) { return S_should_close || g_quit_request; }
 
 void video_shutdown(void) { }
+
+/* greapple-v2 Patch 3 (SM-05): the dump backend always runs where a shell
+ * exists (host CI / the Linux stage), so the shared lsblk walker is the
+ * whole story - Boot Camp shows the real block devices of this machine. */
+int backend_list_volumes(bootcamp_volume_cb cb, void *user)
+{
+    return nexus_lsblk_walk(cb, user);
+}

@@ -78,6 +78,28 @@ host:
 	@mkdir -p build/host
 	$(HOST_CC) $(HOST_CFLAGS) -o build/host/$(NAME)-dump $(HOST_SRCS) -lm
 
+# ------------- NEXUS boot-intent unit tests (greapple-v2 Patch 1) -------------
+# F17 definition of done: valid write, atomic rename after a simulated
+# crash, unwritable dir -> error surfaced, plus the SM-01 contract edges.
+nexus-unit:
+	@mkdir -p build/host
+	$(HOST_CC) $(HOST_CFLAGS) -o build/host/test-nexus-boot \
+	        tests/test_nexus_boot.c $(SRC_DIR)/nexus_boot.c $(SRC_DIR)/core.c -lm
+	./build/host/test-nexus-boot
+
+# Host preset fixture = the mock boot-USB root. Omarchy is seeded so the
+# demo stages a READY flavor; every other flavor shows the honest
+# SIMULATED status line (preset missing), exactly like real hardware
+# without a staged kernel.
+preset-fixture:
+	@mkdir -p preset-fixture/linux/omarchy
+	: > preset-fixture/linux/omarchy/vmlinuz
+
+# A regular FILE used AS the data dir -> every mkdir inside fails with
+# ENOTDIR (even as root), which is how nexus-stage-fail.png is produced.
+blocked-fixture:
+	: > blocked-fixture
+
 # ------------------------- Windows dump builds (cross) -------------------------
 # Cross-compiled from Linux/macOS with mingw-w64 (docs/INSTALL.md has the
 # toolchain install lines). Produces a static PE that runs the full desktop
@@ -97,13 +119,18 @@ win-x86:
 	@mkdir -p build/x86
 	$(WIN_CC_X86) $(WIN_CFLAGS) -o build/x86/$(NAME)-dump.exe $(WIN_SRCS)
 
-shots: host
+shots: host preset-fixture blocked-fixture
 	./build/host/$(NAME)-dump --script scripts/demo-script.txt --outdir shots
+	@# Stage A failure shot: the same app pointed at an unwritable data dir
+	@# (host-only env override; on PS5 /data is the real shared root).
+	NEXUS_DATA_DIR=./blocked-fixture ./build/host/$(NAME)-dump \
+	        --script scripts/demo-stage-fail.txt --outdir shots
+
 
 clean:
-	rm -rf build $(NAME).elf shots
+	rm -rf build $(NAME).elf shots preset-fixture blocked-fixture
 
-.PHONY: all host win-x64 win-x86 sim shots icon clean deploy windows windows-x86
+.PHONY: all host nexus-unit preset-fixture blocked-fixture win-x64 win-x86 sim shots icon clean deploy windows windows-x86
 
 # ------------------------- desktop sim (macOS / Linux) -------------------------
 # Builds the real SDL2 windowed simulation (backend_sdl2.c) without any PS5

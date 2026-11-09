@@ -135,3 +135,24 @@ Windows/wine - first item for the next agent session per AGENTS.md loop.
   PUSH_GUIDE: fast-forward push (merge commit carries origin/main as
   parent), then tag push runs the 10-job release matrix. Remaining honest
   gaps: real-QEMU VM launch (needs user ISO), Windows exe runtime smoke.
+
+v2.1.0 (greapple-v2) session: replaced fake NEXUS re-theming with the real
+  boot-intent contract from NEXUS-OS. New src/nexus_boot.c/h (atomic
+  tmp+fsync+rename write of /data/NEXUS/boot-select.json, crash recovery,
+  NEXUS_DATA_DIR override, typed unwritable-dir error); hub, Boot Camp,
+  settings and terminal wired to it; status bar shows
+  "BOOT INTENT // target=... flavor=... age=Ns". Boot Camp now lists REAL
+  volumes via lsblk (fstype/size/label, \x20 decode, internal NVMe flagged
+  LOCKED BY POLICY) with a footer that states exactly what STAGE does and
+  does not do. Honest stage states rendered as shots: nexus-stage-ok
+  (STAGED, chain L READY), nexus-stage-simulated (preset missing, says so),
+  nexus-stage-fail + fail-setup-hub-open (blocked data dir via
+  make blocked-fixture). 37-case host suite tests/test_nexus_boot.c wired
+  as make nexus-unit; host build 0-warn; patch clean on 10b98b3. Demo
+  script now 30 captures (persona-splash visit dropped from the script,
+  persona screens unchanged in app, 14e kept in gallery). README gallery
+  fixed (14h-credits.png ref was broken since v2.0.1 -> 14i-credits.png)
+  + v2.1 row added. Release body docs/RELEASE_NOTES_v2.1.0.md; end-to-end
+  handoff proven: NEXUS-OS nexus-boot-select.sh consumes the written
+  boot-select.json in dry-run. Remaining honest gap: real-hardware chain
+  M/L/W validation (NEXUS-OS F18, operator-gated).

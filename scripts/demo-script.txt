@@ -6,7 +6,13 @@
 # 102 TextEdit, 103 Boot Camp, 104 NEXUS, 105 Credits, 106 Settings, 107 About,
 # 108 Trash), 200+ finder sidebar, 230+i finder rows, 300+ terminal (304 input),
 # 400+ textedit, 500+ about (500 System Report, 502 Telemetry),
-# 600+ settings, 700+ bootcamp, 800+ osk (903 = Enter), 9100+ bootmgr rows.
+# 600+ settings (605 theme preview), 700+ bootcamp (710+ mount, 730+ stage),
+# 800+ osk (903 = Enter), 9100+ bootmgr rows, 9001 = NEXUS STAGE button.
+#
+# v2.1 (greapple-v2 Patch 6): NEXUS INITIATE became STAGE FOR NEXT BOOT -
+# the hub writes /data/NEXUS/boot-select.json and shows exactly one honest
+# status line: STAGED / SIMULATED / STAGE FAILED. Nothing re-themes unless
+# Settings -> "Theme preview (cosmetic only)" is on (it ships off).
 
 # ---- 1. boot animation (logo fade + ktty-style verbose log) ----
 wait 900
@@ -72,10 +78,10 @@ wait 150
 press cross
 wait 800
 shot 08b-terminal-fastfetch
-
-# ---- 9. TextEdit ----
 press circle
 wait 200
+
+# ---- 9. TextEdit ----
 sel 102
 wait 150
 press cross
@@ -93,11 +99,11 @@ shot 10-textedit-edit
 press circle
 wait 200
 
-# ---- 11. Boot Camp ----
+# ---- 11. Boot Camp (real volume rows, SM-05) ----
 sel 103
 wait 150
 press cross
-wait 500
+wait 600
 shot 11-bootcamp
 press circle
 wait 200
@@ -118,7 +124,7 @@ shot 13-system-report
 press circle
 wait 200
 
-# ---- 14. Settings ----
+# ---- 14. Settings (now with the NEXUS Boot Stage truth table) ----
 sel 106
 wait 150
 press cross
@@ -127,11 +133,11 @@ shot 14-settings
 press circle
 wait 200
 
-# close the leftover TextEdit so the persona splash renders unobstructed
+# close the leftover TextEdit so the hub renders unobstructed
 press circle
 wait 200
 
-# ---- 14b. NEXUS OS hub ----
+# ---- 14b. NEXUS OS hub (Stage A: stages a boot intent) ----
 sel 104
 wait 150
 press cross
@@ -164,6 +170,42 @@ press down
 wait 300
 shot 14d-nexus-linux
 
+# ---- 14e. STAGE omarchy (preset fixture exists) -> STAGED status line ----
+sel 9001
+wait 100
+press cross
+wait 500
+shot nexus-stage-ok
+
+# ---- 14e2. STAGE ubuntu (no preset) -> SIMULATED status line ----
+press down
+wait 200
+sel 9001
+wait 100
+press cross
+wait 500
+shot nexus-stage-simulated
+
+# ---- 14e3. re-stage omarchy so the staged intent stays valid ----
+press down
+wait 80
+press down
+wait 80
+press down
+wait 80
+press down
+wait 80
+press down
+wait 80
+press down
+wait 80
+press down
+wait 200
+sel 9001
+wait 100
+press cross
+wait 400
+
 # ---- 14f. NEXUS Boot Manager page - honest chain-load catalog (v1.1.0 merge) ----
 press r1
 wait 300
@@ -183,24 +225,35 @@ shot 14h-nexus-quick-credits
 press circle
 wait 200
 
-# ---- 14e. INITIATE Omarchy: splash persona + honest toast ----
-sel 9001
-wait 100
-press cross
-wait 700
-shot 14e-linux-persona
-
-# ---- restore the macOS persona: splash Boot Manager -> Boot Camp -> macOS ----
-sel 918
-wait 100
-press cross
-wait 500
-sel 704
-wait 100
-press cross
+# ---- close the hub (page 0) ----
+press circle
 wait 300
 
-# ---- close Boot Camp back to the desktop ----
+# ---- 14j. Terminal `nexus-status` (Patch 4): staged intent + boot log ----
+sel 101
+wait 150
+press cross
+wait 500
+sel 304
+wait 200
+press cross
+wait 300
+type nexus-status
+wait 200
+sel 903
+wait 150
+press cross
+wait 600
+shot 14j-nexus-status-terminal
+press circle
+wait 300
+
+# ---- 14k. Boot Camp again: volume rows + the stage result line ----
+sel 103
+wait 150
+press cross
+wait 600
+shot bootcamp-volumes
 press circle
 wait 200
 
