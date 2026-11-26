@@ -28,13 +28,26 @@ if grep -rnE "TODO|FIXME|XXX|待补充|【" src/ >/dev/null 2>&1; then
     check "no placeholder markers in src" 1 "$(grep -rnE 'TODO|FIXME|XXX|待补充|【' src/ | head -2 | tr '\n' ' ')"
 else check "no placeholder markers in src" 0 "clean"; fi
 
-# 4. sim build + headless run (needs sdl2-config)
-if command -v sdl2-config >/dev/null 2>&1; then
-    if PATH="$PATH" LIBRARY_PATH="${LIBRARY_PATH:-}" make sim >/tmp/smoke-sim.log 2>&1 &&
-       SDL_VIDEODRIVER=dummy timeout 8 ./build/sim/ps5greenapple-sim >/tmp/smoke-sim-run.log 2>&1; then
-        check "sim build + headless run" 0 "clean exit"
-    else check "sim build + headless run" 1 "see /tmp/smoke-sim*.log"; fi
-else skip "sim build + headless run" 0 "no sdl2-config on PATH"; fi
+# 4. sim build + headless run
+SIM_TIMEOUT=$(command -v timeout || command -v gtimeout || true)
+if ! command -v sdl2-config >/dev/null 2>&1; then
+    skip "sim build + headless run" 0 "no sdl2-config on PATH"
+elif ! make sim >/tmp/smoke-sim.log 2>&1; then
+    check "sim build + headless run" 1 "see /tmp/smoke-sim.log"
+elif [ -z "$SIM_TIMEOUT" ]; then
+    skip "sim build + headless run" 0 "built simulator, no timeout or gtimeout on PATH"
+else
+    SDL_VIDEODRIVER=dummy "$SIM_TIMEOUT" 8 ./build/sim/ps5greenapple-sim >/tmp/smoke-sim-run.log 2>&1
+    SIM_STATUS=$?
+    # The simulator can wait for input after presenting its first frame.
+    if { [ "$SIM_STATUS" = 0 ] || [ "$SIM_STATUS" = 124 ]; } &&
+       grep -qxF "SDL_UpdateWindowSurface -> 0" /tmp/smoke-sim-run.log &&
+       ! grep -qF " | SDL_GetError:" /tmp/smoke-sim-run.log; then
+        check "sim build + headless run" 0 "first frame presented (status $SIM_STATUS)"
+    else
+        check "sim build + headless run" 1 "status $SIM_STATUS, see /tmp/smoke-sim-run.log"
+    fi
+fi
 
 # 5. PS5 ELF determinism (needs the SDK) - always clean double-build
 if [ -n "${PS5_PAYLOAD_SDK:-}" ]; then

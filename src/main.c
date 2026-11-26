@@ -33,16 +33,23 @@ int main(int argc, char **argv)
     /* 3. core single-frame event dispatcher: hardware input is polled by
      *    the active backend, dispatched through the sandboxed desktop
      *    frame (state machine + window compositing), then presented. */
+    int exit_status = EXIT_SUCCESS;
     while (!video_should_close()) {
         video_poll();
         desktop_frame();
-        video_present();
+        if (video_present() < 0) {
+            exit_status = EXIT_FAILURE;
+            break;
+        }
     }
 
     /* 4. graceful resource disposal - release glyph caches and window
      *    state, then shut the backend down so nothing outlives main(). */
     font_shutdown();
     video_shutdown();
-    fprintf(stderr, "ps5greenapple: environment closed cleanly, all contexts released\n");
-    return EXIT_SUCCESS;
+    if (exit_status == EXIT_FAILURE)
+        fprintf(stderr, "ps5greenapple: frame presentation failed - aborting\n");
+    else
+        fprintf(stderr, "ps5greenapple: environment closed cleanly, all contexts released\n");
+    return exit_status;
 }

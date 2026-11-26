@@ -101,7 +101,7 @@ void     psa_snprintf(char *dst, size_t n, const char *fmt, ...);
 /* ---- backend interface (implemented by backend_sdl2.c or backend_dump.c) ---- */
 int      video_init(int argc, char **argv);   /* returns 0 on success */
 void     video_poll(void);                    /* update input + virtual clock */
-void     video_present(void);
+int      video_present(void);  /* 0 on success, -1 on presentation failure */
 int      video_should_close(void);
 void     video_shutdown(void);
 

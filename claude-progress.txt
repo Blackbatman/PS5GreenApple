@@ -156,3 +156,5 @@ v2.1.0 (greapple-v2) session: replaced fake NEXUS re-theming with the real
   handoff proven: NEXUS-OS nexus-boot-select.sh consumes the written
   boot-select.json in dry-run. Remaining honest gap: real-hardware chain
   M/L/W validation (NEXUS-OS F18, operator-gated).
+
+SDL runtime follow-up: controller hotplug, presentation exit status and simulator smoke verification. Local Linux SDL2 checks passed, including virtual controllers and injected frame failure. Native PS5 startup remains unverified.

@@ -40,14 +40,15 @@ static int btn_map(int b)
 /* The PS5 SDL2 port omits the SDL_NumGameControllers() convenience wrapper;
  * emulate it through the canonical joystick enumeration so both host SDL and
  * the console build share one code path. */
-static int pad_controller_count(void)
+static void refresh_pad(void)
 {
-    int n = 0;
-    int total = SDL_NumJoysticks();
-    for (int i = 0; i < total; i++)
-        if (SDL_IsGameController(i))
-            n++;
-    return n;
+    if (S_pad && SDL_GameControllerGetAttached(S_pad)) return;
+    if (S_pad) SDL_GameControllerClose(S_pad);
+    S_pad = NULL;
+    int count = SDL_NumJoysticks();
+    for (int i = 0; i < count && !S_pad; ++i) {
+        if (SDL_IsGameController(i)) S_pad = SDL_GameControllerOpen(i);
+    }
 }
 
 static int report_sdl(const char *call, int result)
@@ -90,7 +91,7 @@ int video_init(int argc, char **argv)
     if (report_sdl("SDL_SetSurfaceBlendMode", SDL_SetSurfaceBlendMode(S_canvas, SDL_BLENDMODE_NONE)) < 0)
         goto fail;
     gfx_init(S_canvas->pixels, PSA_W, PSA_H);
-    if (pad_controller_count() > 0) S_pad = SDL_GameControllerOpen(0);
+    refresh_pad();
     return 0;
 
 fail:
@@ -101,34 +102,32 @@ fail:
 static void poll_pad(void)
 {
     int mask = 0;
-    if (pad_controller_count() > 0) {
-        if (!S_pad) S_pad = SDL_GameControllerOpen(0);
-        if (S_pad) {
-            for (int b = 0; b < SDL_CONTROLLER_BUTTON_MAX; b++)
-                if (SDL_GameControllerGetButton(S_pad, (SDL_GameControllerButton)b))
-                    mask |= btn_map(b);
-            /* dpad via hat-style buttons */
-            if (SDL_GameControllerGetButton(S_pad, SDL_CONTROLLER_BUTTON_DPAD_UP))    mask |= BTN_UP;
-            if (SDL_GameControllerGetButton(S_pad, SDL_CONTROLLER_BUTTON_DPAD_DOWN))  mask |= BTN_DOWN;
-            if (SDL_GameControllerGetButton(S_pad, SDL_CONTROLLER_BUTTON_DPAD_LEFT))  mask |= BTN_LEFT;
-            if (SDL_GameControllerGetButton(S_pad, SDL_CONTROLLER_BUTTON_DPAD_RIGHT)) mask |= BTN_RIGHT;
-            /* triggers as buttons */
-            if (SDL_GameControllerGetAxis(S_pad, SDL_CONTROLLER_AXIS_TRIGGERLEFT)  > 12000) mask |= BTN_L2;
-            if (SDL_GameControllerGetAxis(S_pad, SDL_CONTROLLER_AXIS_TRIGGERRIGHT) > 12000) mask |= BTN_R2;
-            /* left stick nudges the pointer. Touch/mouse sources write
-             * g_in.mx/my directly in video_poll() and take precedence:
-             * the stick only moves the pointer while actually deflected,
-             * and always continues from wherever the pointer currently is. */
-            int lx = SDL_GameControllerGetAxis(S_pad, SDL_CONTROLLER_AXIS_LEFTX);
-            int ly = SDL_GameControllerGetAxis(S_pad, SDL_CONTROLLER_AXIS_LEFTY);
-            if (abs(lx) > 4000 || abs(ly) > 4000) {
-                int px = g_in.mx + lx / 12000, py = g_in.my + ly / 12000;
-                if (px < 0) px = 0;
-                if (px >= PSA_W) px = PSA_W - 1;
-                if (py < 0) py = 0;
-                if (py >= PSA_H) py = PSA_H - 1;
-                g_in.mx = px; g_in.my = py;
-            }
+    refresh_pad();
+    if (S_pad) {
+        for (int b = 0; b < SDL_CONTROLLER_BUTTON_MAX; b++)
+            if (SDL_GameControllerGetButton(S_pad, (SDL_GameControllerButton)b))
+                mask |= btn_map(b);
+        /* dpad via hat-style buttons */
+        if (SDL_GameControllerGetButton(S_pad, SDL_CONTROLLER_BUTTON_DPAD_UP))    mask |= BTN_UP;
+        if (SDL_GameControllerGetButton(S_pad, SDL_CONTROLLER_BUTTON_DPAD_DOWN))  mask |= BTN_DOWN;
+        if (SDL_GameControllerGetButton(S_pad, SDL_CONTROLLER_BUTTON_DPAD_LEFT))  mask |= BTN_LEFT;
+        if (SDL_GameControllerGetButton(S_pad, SDL_CONTROLLER_BUTTON_DPAD_RIGHT)) mask |= BTN_RIGHT;
+        /* triggers as buttons */
+        if (SDL_GameControllerGetAxis(S_pad, SDL_CONTROLLER_AXIS_TRIGGERLEFT)  > 12000) mask |= BTN_L2;
+        if (SDL_GameControllerGetAxis(S_pad, SDL_CONTROLLER_AXIS_TRIGGERRIGHT) > 12000) mask |= BTN_R2;
+        /* left stick nudges the pointer. Touch/mouse sources write
+         * g_in.mx/my directly in video_poll() and take precedence:
+         * the stick only moves the pointer while actually deflected,
+         * and always continues from wherever the pointer currently is. */
+        int lx = SDL_GameControllerGetAxis(S_pad, SDL_CONTROLLER_AXIS_LEFTX);
+        int ly = SDL_GameControllerGetAxis(S_pad, SDL_CONTROLLER_AXIS_LEFTY);
+        if (abs(lx) > 4000 || abs(ly) > 4000) {
+            int px = g_in.mx + lx / 12000, py = g_in.my + ly / 12000;
+            if (px < 0) px = 0;
+            if (px >= PSA_W) px = PSA_W - 1;
+            if (py < 0) py = 0;
+            if (py >= PSA_H) py = PSA_H - 1;
+            g_in.mx = px; g_in.my = py;
         }
     }
     g_in.buttons = mask;
@@ -147,8 +146,6 @@ void video_poll(void)
     while (SDL_PollEvent(&ev)) {
         switch (ev.type) {
         case SDL_QUIT: S_should_close = 1; break;
-        case SDL_CONTROLLERDEVICEADDED: if (!S_pad) S_pad = SDL_GameControllerOpen(ev.cdevice.which); break;
-        case SDL_CONTROLLERDEVICEREMOVED: if (S_pad) { SDL_GameControllerClose(S_pad); S_pad = NULL; } break;
         case SDL_KEYDOWN: {
             int b = 0;
             switch (ev.key.keysym.sym) {
@@ -209,22 +206,20 @@ void video_poll(void)
     last = now;
 }
 
-void video_present(void)
+int video_present(void)
 {
-    if (!S_win) return;
+    if (!S_win) return -1;
     SDL_Surface *surface = SDL_GetWindowSurface(S_win);
     if (!surface) {
         report_sdl("SDL_GetWindowSurface (present)", -1);
-        S_should_close = 1;
-        return;
+        return -1;
     }
     const int scaled = surface->w != PSA_W || surface->h != PSA_H;
     int result = scaled ? SDL_BlitScaled(S_canvas, NULL, surface, NULL)
                         : SDL_BlitSurface(S_canvas, NULL, surface, NULL);
     if (result < 0) {
         report_sdl(scaled ? "SDL_BlitScaled" : "SDL_BlitSurface", result);
-        S_should_close = 1;
-        return;
+        return -1;
     }
     if (!S_presented) {
         FILE *out = S_boot_log ? S_boot_log : stderr;
@@ -233,8 +228,8 @@ void video_present(void)
     }
     result = SDL_UpdateWindowSurface(S_win);
     if (!S_presented || result < 0) report_sdl("SDL_UpdateWindowSurface", result);
-    if (result < 0) S_should_close = 1;
-    else S_presented = 1;
+    if (result == 0) S_presented = 1;
+    return result;
 }
 
 int video_should_close(void) { return S_should_close || g_quit_request; }
