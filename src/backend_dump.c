@@ -242,7 +242,7 @@ void video_poll(void)
     g_in.released = prev & ~g_in.buttons;
 }
 
-void video_present(void) { /* framebuffer kept in memory; PNG via shot */ }
+int video_present(void) { return 0; /* framebuffer kept in memory; PNG via shot */ }
 
 int video_should_close(void) { return S_should_close || g_quit_request; }
 

@@ -220,9 +220,21 @@ re-running the exploit (until reboot).
    /data/homebrew/PS5GreenApple/eboot.elf
    /data/homebrew/PS5GreenApple/sce_sys/icon0.png   (optional 512x512 icon)
    ```
-   A USB stick works too: `/mnt/usb0/homebrew/PS5GreenApple/eboot.elf`.
 3. Browse to `http://<PS5-IP>:8080/` and click **PS5GreenApple**.
    From the PS5's own WebKit browser use `http://127.0.0.1:8080/`.
+
+#### Diagnosing a black screen
+
+Build the ELF from the source containing the SDL2 startup logging change.
+The published v2.1.0 binary predates it. For a foreground launch test with
+websrv already running, use its homebrew page at `http://<PS5-IP>:8080/index.html`.
+
+After attempting the launch, retrieve `/data/PS5GreenApple/boot.log` using
+your existing file access. Each launch starts a fresh log. The last line
+identifies the last SDL call entered or completed. A successful
+`SDL_UpdateWindowSurface -> 0` means SDL accepted the first frame update.
+If the display is still black at that point, record the launcher and firmware
+along with the log for further diagnosis.
 
 ### 2.4 WebKit Autoloader tile (no PC on the network)
 
